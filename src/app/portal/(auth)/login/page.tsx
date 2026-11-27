@@ -39,6 +39,11 @@ function LoginPageContent() {
     useEffect(() => {
         if (status !== 'authenticated') return;
         const userRole = String((session?.user as { role?: string } | undefined)?.role || '').toLowerCase();
+        if (userRole === 'admin') {
+            try {
+                sessionStorage.setItem('ggba_admin_just_logged_in', 'true');
+            } catch {}
+        }
         const defaultRoute =
             userRole === 'admin'
                 ? '/portal/admin/dashboard'

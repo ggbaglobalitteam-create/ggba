@@ -191,12 +191,27 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                                 <div className="absolute right-0 mt-2 w-[360px] max-w-[90vw] bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden">
                                     <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
                                         <p className="text-sm font-semibold text-gray-900">Notifications</p>
-                                        <button
-                                            onClick={() => void markAllRead()}
-                                            className="text-xs font-semibold text-[#C6A96A] hover:text-[#0F1B2D] transition-colors"
-                                        >
-                                            Mark all read
-                                        </button>
+                                        <div className="flex items-center gap-2.5">
+                                            {role === 'admin' && (
+                                                <button
+                                                    onClick={() => {
+                                                        setIsNotificationsOpen(false);
+                                                        if (typeof window !== 'undefined') {
+                                                            window.dispatchEvent(new CustomEvent('ggba:open-admin-activity-modal'));
+                                                        }
+                                                    }}
+                                                    className="text-xs font-semibold text-[#0F1B2D] hover:text-[#C6A96A] transition-colors"
+                                                >
+                                                    Open Popup ↗
+                                                </button>
+                                            )}
+                                            <button
+                                                onClick={() => void markAllRead()}
+                                                className="text-xs font-semibold text-[#C6A96A] hover:text-[#0F1B2D] transition-colors"
+                                            >
+                                                Mark all read
+                                            </button>
+                                        </div>
                                     </div>
                                     <div className="max-h-80 overflow-y-auto">
                                         {notifications.length === 0 && (

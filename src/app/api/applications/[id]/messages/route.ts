@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
 import { createNotifications, listAdminUserIds } from "@/lib/notifications";
+import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
 
 const postSchema = z.object({
   content: z.string().min(1),
@@ -88,6 +89,21 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
 
     return created;
   });
+
+  if (role !== "ADMIN") {
+    notifyAdminOnEvent({
+      eventType: "NEW_MESSAGE",
+      title: `New Message on Application #${id.slice(-8)}`,
+      body: `A user posted: "${parsed.data.content.slice(0, 100)}${parsed.data.content.length > 100 ? "..." : ""}"`,
+      applicationId: id,
+      actionUrl: `/portal/admin/applications/${id}`,
+      actionText: "Reply to Message →",
+      metadata: {
+        applicationId: id,
+        senderRole: role,
+      },
+    }).catch((err) => console.error("Admin notification error on message:", err));
+  }
 
   return NextResponse.json(msg, { status: 201 });
 }

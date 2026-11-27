@@ -282,3 +282,26 @@ enum NotificationType {
   NEW_MESSAGE
   SYSTEM
 }
+
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  name      String
+  category  String   @default("GENERAL") // ANNOUNCEMENT, REMINDER, MARKETING, SYSTEM, GENERAL
+  subject   String
+  body      String   @db.Text
+  isSystem  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BulkEmailLog {
+  id             String   @id @default(cuid())
+  subject        String
+  targetAudience String   // ALL_AGENTS, APPROVED_AGENTS, ALL_APPLICANTS, CUSTOM
+  recipientCount Int      @default(0)
+  sentCount      Int      @default(0)
+  status         String   @default("SENT") // SENT, PARTIAL, FAILED
+  sentByEmail    String?
+  createdAt      DateTime @default(now())
+}
+

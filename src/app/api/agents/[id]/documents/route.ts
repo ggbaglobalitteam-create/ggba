@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
 import { uploadToSupabaseS3 } from "@/lib/storage/supabaseS3";
+import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
 
 const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/jpg"]);
 
@@ -113,6 +114,21 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
       status: "UPLOADED",
     },
   });
+
+  notifyAdminOnEvent({
+    eventType: "DOCUMENT_UPLOADED",
+    title: `Agent Document Uploaded: ${doc.label}`,
+    body: `Agent uploaded KYC document '${doc.label}' (${file.name}) for verification.`,
+    actionUrl: `/portal/admin/users`,
+    actionText: "Verify Agent KYC Documents →",
+    metadata: {
+      agentId: agent.id,
+      documentType: doc.type,
+      label: doc.label,
+      fileName: file.name,
+      fileSize: `${(file.size / 1024).toFixed(1)} KB`,
+    },
+  }).catch((err) => console.error("Admin notification error on agent document upload:", err));
 
   return NextResponse.json(doc, { status: 201 });
 }

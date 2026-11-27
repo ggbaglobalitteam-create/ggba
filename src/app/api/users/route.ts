@@ -32,8 +32,28 @@ const userSelect = {
   role: true,
   suspended: true,
   emailVerified: true,
-  createdAt: true,
-  agent: { select: { id: true, status: true, companyName: true } },
+  agent: {
+    select: {
+      id: true,
+      status: true,
+      companyName: true,
+      address: true,
+      businessRegistrationNo: true,
+      taxId: true,
+      directorId: true,
+      createdAt: true,
+      documents: {
+        select: {
+          id: true,
+          type: true,
+          fileName: true,
+          fileUrl: true,
+          status: true,
+          createdAt: true,
+        },
+      },
+    },
+  },
 } as const;
 
 export async function GET(req: Request) {

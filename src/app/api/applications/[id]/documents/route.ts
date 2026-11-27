@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
 import { uploadToSupabaseS3 } from "@/lib/storage/supabaseS3";
+import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
 
 const metaSchema = z.object({
   documentId: z.string().min(1),
@@ -82,6 +83,22 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
       verificationNote: null,
     },
   });
+
+  notifyAdminOnEvent({
+    eventType: "DOCUMENT_UPLOADED",
+    title: `Document Uploaded: ${doc.name}`,
+    body: `New file '${file.name}' was uploaded for application #${id.slice(-8)}.`,
+    applicationId: id,
+    actionUrl: `/portal/admin/applications`,
+    actionText: "Review Application Documents →",
+    metadata: {
+      applicationId: id,
+      documentName: doc.name,
+      documentId: parsed.data.documentId,
+      uploadedFileName: file.name,
+      fileSize: `${(file.size / 1024).toFixed(1)} KB`,
+    },
+  }).catch((err) => console.error("Admin notification error on document upload:", err));
 
   return NextResponse.json(doc, { status: 201 });
 }

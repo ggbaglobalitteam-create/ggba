@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
 import { getVisaConfigKey } from "@/lib/visaConfig";
+import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
 
 const createSchema = z.object({
   purpose: z.string().min(1),
@@ -55,8 +56,15 @@ export async function GET(req: Request) {
     const items = await prisma.application.findMany({
       where: status ? { status } : undefined,
       orderBy: { updatedAt: "desc" },
-      take: 100,
-      include: { applicant: { select: { id: true, email: true, firstName: true, lastName: true } }, agent: true },
+      include: {
+        applicant: { select: { id: true, email: true, firstName: true, lastName: true } },
+        agent: {
+          include: {
+            user: { select: { firstName: true, lastName: true, email: true, phone: true } },
+            documents: true,
+          },
+        },
+      },
     });
     return NextResponse.json({ items });
   }
@@ -115,6 +123,21 @@ export async function POST(req: Request) {
       });
     });
 
+    notifyAdminOnEvent({
+      eventType: "APPLICATION_CREATED",
+      title: `New Application Registered: #${created.id.slice(-8)}`,
+      body: `A new ${purpose} visa application for ${destinationCountry} was registered by an agent.`,
+      applicationId: created.id,
+      actionUrl: "/portal/admin/applications",
+      actionText: "Review Application →",
+      metadata: {
+        applicationId: created.id,
+        country: destinationCountry,
+        purpose,
+        createdBy: "AGENT",
+      },
+    }).catch((err) => console.error("Admin notification error on application create:", err));
+
     return NextResponse.json(created, { status: 201 });
   }
 
@@ -128,6 +151,21 @@ export async function POST(req: Request) {
       status: "PENDING",
     },
   });
+
+  notifyAdminOnEvent({
+    eventType: "APPLICATION_CREATED",
+    title: `New Application Registered: #${created.id.slice(-8)}`,
+    body: `A new ${purpose} visa application for ${destinationCountry} was registered directly by applicant.`,
+    applicationId: created.id,
+    actionUrl: "/portal/admin/applications",
+    actionText: "Review Application →",
+    metadata: {
+      applicationId: created.id,
+      country: destinationCountry,
+      purpose,
+      createdBy: "DIRECT_APPLICANT",
+    },
+  }).catch((err) => console.error("Admin notification error on application create:", err));
 
   return NextResponse.json(created, { status: 201 });
 }

@@ -10,6 +10,8 @@ import { Search, Filter, Download, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { formatAgentRef, formatApplicationRef } from '@/lib/displayId';
+import { AgentTabsBar, AgentItem } from '@/components/portal/AgentTabsBar';
+import { AgentProfileModal } from '@/components/portal/AgentProfileModal';
 
 type AdminApplicationItem = {
     id: string;
@@ -23,12 +25,37 @@ type AdminApplicationItem = {
         lastName?: string | null;
         email?: string | null;
     } | null;
+    agent?: {
+        id: string;
+        companyName?: string | null;
+        status?: string | null;
+        businessRegistrationNo?: string | null;
+        taxId?: string | null;
+        directorId?: string | null;
+        address?: string | null;
+        user?: {
+            firstName?: string | null;
+            lastName?: string | null;
+            email?: string | null;
+            phone?: string | null;
+        } | null;
+        documents?: {
+            id: string;
+            type: string;
+            fileName: string;
+            fileUrl: string;
+            status: string;
+            createdAt?: string;
+        }[] | null;
+    } | null;
 };
 
 export default function AdminApplicationsPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [purposeFilter, setPurposeFilter] = useState('all');
+    const [activeTab, setActiveTab] = useState<string>('all');
+    const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
     const [items, setItems] = useState<AdminApplicationItem[]>([]);
     const [removingId, setRemovingId] = useState<string | null>(null);
 
@@ -63,6 +90,54 @@ export default function AdminApplicationsPage() {
         };
     }, []);
 
+    // Compute counts and distinct registered agencies
+    const { allCount, directCount, agentsList } = useMemo(() => {
+        const total = items.length;
+        const direct = items.filter((item) => !item.agentId).length;
+
+        const agentMap = new Map<string, { count: number; agentData?: AdminApplicationItem['agent'] }>();
+
+        items.forEach((item) => {
+            if (item.agentId) {
+                const existing = agentMap.get(item.agentId);
+                if (existing) {
+                    existing.count += 1;
+                    if (!existing.agentData && item.agent) {
+                        existing.agentData = item.agent;
+                    }
+                } else {
+                    agentMap.set(item.agentId, {
+                        count: 1,
+                        agentData: item.agent,
+                    });
+                }
+            }
+        });
+
+        const list: AgentItem[] = [];
+        agentMap.forEach((val, agentId) => {
+            const compName = val.agentData?.companyName?.trim();
+            const repName = `${val.agentData?.user?.firstName || ''} ${val.agentData?.user?.lastName || ''}`.trim();
+            const label = compName || repName || `Agency ${formatAgentRef(agentId)}`;
+            list.push({
+                id: agentId,
+                label,
+                count: val.count,
+                agentDetails: val.agentData,
+            });
+        });
+
+        list.sort((a, b) => a.label.localeCompare(b.label));
+
+        return { allCount: total, directCount: direct, agentsList: list };
+    }, [items]);
+
+    const selectedAgentDetails = useMemo(() => {
+        if (activeTab === 'all' || activeTab === 'direct') return null;
+        const matchingAgent = agentsList.find((a) => a.id === activeTab);
+        return matchingAgent?.agentDetails ?? null;
+    }, [activeTab, agentsList]);
+
     const purposeOptions = useMemo(() => {
         const values = new Set<string>();
         items.forEach((item) => {
@@ -75,18 +150,23 @@ export default function AdminApplicationsPage() {
     const filtered = useMemo(() => {
         const s = searchTerm.toLowerCase();
         return items.filter((app) => {
+            // Filter by active tab (All vs Direct vs Specific Agent)
+            if (activeTab === 'direct' && app.agentId) return false;
+            if (activeTab !== 'all' && activeTab !== 'direct' && app.agentId !== activeTab) return false;
+
             const name = `${app?.applicant?.firstName || ''} ${app?.applicant?.lastName || ''}`.toLowerCase();
             const id = (app?.id || '').toLowerCase();
             const agentId = (app?.agentId || '').toLowerCase();
+            const companyName = (app?.agent?.companyName || '').toLowerCase();
             const email = (app?.applicant?.email || '').toLowerCase();
             const status = String(app?.status || '').toLowerCase();
             const purpose = String(app?.purpose || '').toLowerCase();
-            const matchesSearch = name.includes(s) || id.includes(s) || agentId.includes(s) || email.includes(s);
+            const matchesSearch = name.includes(s) || id.includes(s) || agentId.includes(s) || companyName.includes(s) || email.includes(s);
             const matchesStatus = statusFilter === 'all' || status === statusFilter.toLowerCase();
             const matchesPurpose = purposeFilter === 'all' || purpose === purposeFilter.toLowerCase();
             return matchesSearch && matchesStatus && matchesPurpose;
         });
-    }, [items, purposeFilter, searchTerm, statusFilter]);
+    }, [items, activeTab, purposeFilter, searchTerm, statusFilter]);
 
     const handleRemoveApplication = async (applicationId: string) => {
         if (!window.confirm('Remove this application? Use this only for inactive/discarded records.')) return;
@@ -109,12 +189,23 @@ export default function AdminApplicationsPage() {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
                 <div>
                     <h1 className="text-3xl font-bold text-gray-900 mb-1 tracking-tight">Master Application List</h1>
-                    <p className="text-gray-500">View and moderate all visa applications in the system.</p>
+                    <p className="text-gray-500">View and moderate all visa applications organized by registered agency or direct submissions.</p>
                 </div>
                 <Button variant="outline" className="flex items-center gap-2 shadow-sm font-semibold border-gray-200">
                     <Download className="w-4 h-4" /> Export CSV
                 </Button>
             </div>
+
+            {/* Primary Tabs (All Applications & Direct Applicants) + Scalable Agency Selector */}
+            <AgentTabsBar
+                allCount={allCount}
+                directCount={directCount}
+                agents={agentsList}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                selectedAgent={selectedAgentDetails}
+                onViewProfile={selectedAgentDetails ? () => setIsProfileModalOpen(true) : undefined}
+            />
 
             <Card className="p-0 border-0 ring-1 ring-gray-200 shadow-sm overflow-hidden flex flex-col">
                 <div className="p-4 sm:p-6 border-b border-gray-100 bg-white flex flex-col lg:flex-row gap-4 justify-between items-center">
@@ -184,12 +275,26 @@ export default function AdminApplicationsPage() {
                                 </TableCell>
                                 <TableCell>
                                     {app.agentId ? (
-                                        <span className="inline-flex items-center px-2.5 py-1 bg-indigo-50 text-indigo-700 text-[11px] font-bold rounded-md border border-indigo-100 uppercase tracking-widest cursor-pointer hover:bg-indigo-100 transition-colors tooltip group relative">
-                                            {formatAgentRef(app.agentId)}
-                                            <span className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-gray-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap z-10 shadow-lg">Global Visas Ltd</span>
-                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => app.agentId && setActiveTab(app.agentId)}
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-700 text-[11px] font-bold rounded-md border border-indigo-100 tracking-wide cursor-pointer hover:bg-indigo-100 transition-colors tooltip group relative text-left max-w-[180px] truncate"
+                                            title={app.agent?.companyName ? `Click to view ${app.agent.companyName}` : undefined}
+                                        >
+                                            <span className="truncate">{app.agent?.companyName || formatAgentRef(app.agentId)}</span>
+                                            <span className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-gray-900 text-white text-xs px-2.5 py-1 rounded whitespace-nowrap z-10 shadow-lg font-normal">
+                                                {app.agent?.companyName ? `Filter by ${app.agent.companyName}` : `Ref: ${formatAgentRef(app.agentId)}`}
+                                            </span>
+                                        </button>
                                     ) : (
-                                        <span className="text-xs text-gray-400 font-bold italic tracking-wider">DIRECT</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveTab('direct')}
+                                            className="text-xs text-gray-400 font-bold italic tracking-wider hover:text-gray-600 transition-colors"
+                                            title="Click to view Direct Applicants"
+                                        >
+                                            DIRECT
+                                        </button>
                                     )}
                                 </TableCell>
                                 <TableCell><StatusBadge status={String(app.status).replace(/_/g, ' ')} /></TableCell>
@@ -232,6 +337,23 @@ export default function AdminApplicationsPage() {
                     Showing {filtered.length} of {items.length} applications
                 </div>
             </Card>
+
+            {/* Full Agent Profile Modal */}
+            <AgentProfileModal
+                isOpen={isProfileModalOpen}
+                onClose={() => setIsProfileModalOpen(false)}
+                agent={selectedAgentDetails ? {
+                    id: selectedAgentDetails.id,
+                    companyName: selectedAgentDetails.companyName,
+                    businessRegistrationNo: selectedAgentDetails.businessRegistrationNo,
+                    taxId: selectedAgentDetails.taxId,
+                    directorId: selectedAgentDetails.directorId,
+                    address: selectedAgentDetails.address,
+                    status: selectedAgentDetails.status,
+                    user: selectedAgentDetails.user,
+                    documents: selectedAgentDetails.documents || [],
+                } : null}
+            />
         </div>
     );
 }

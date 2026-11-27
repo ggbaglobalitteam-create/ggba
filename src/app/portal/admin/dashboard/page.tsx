@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Card } from '@/components/portal/Card';
 import { StatusBadge } from '@/components/portal/StatusBadge';
 import { Button } from '@/components/portal/Button';
-import { FileStack, Clock, TrendingUp, Users, ArrowUpRight } from 'lucide-react';
+import { FileStack, Clock, TrendingUp, Users, ArrowUpRight, Bell } from 'lucide-react';
 import Link from 'next/link';
 import { Table, TableRow, TableCell } from '@/components/portal/Table';
 
@@ -38,21 +38,27 @@ export default function AdminDashboard() {
     const [statsData, setStatsData] = useState<AdminStats | null>(null);
     const [recentApps, setRecentApps] = useState<DashboardApplication[]>([]);
     const [recentPayments, setRecentPayments] = useState<DashboardPayment[]>([]);
+    const [activityCount, setActivityCount] = useState(0);
 
     useEffect(() => {
         async function load() {
-            const [statsRes, appsRes, paymentsRes] = await Promise.all([
+            const [statsRes, appsRes, paymentsRes, notifRes] = await Promise.all([
                 fetch('/api/admin/stats'),
                 fetch('/api/applications'),
                 fetch('/api/payments'),
+                fetch('/api/notifications?unreadOnly=true&limit=1'),
             ]);
             const statsJson = await statsRes.json().catch(() => null);
             const appsJson = await appsRes.json().catch(() => ({}));
             const payJson = await paymentsRes.json().catch(() => ({}));
+            const notifJson = await notifRes.json().catch(() => ({}));
 
             setStatsData(statsJson);
             setRecentApps(Array.isArray(appsJson?.items) ? appsJson.items.slice(0, 5) : []);
             setRecentPayments(Array.isArray(payJson?.items) ? payJson.items.slice(0, 5) : []);
+            if (typeof notifJson?.unreadCount === 'number') {
+                setActivityCount(notifJson.unreadCount);
+            }
         }
         load();
     }, []);
@@ -66,9 +72,25 @@ export default function AdminDashboard() {
 
     return (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="mb-6">
-                <h1 className="text-3xl font-bold text-gray-900 mb-1 tracking-tight">System Overview</h1>
-                <p className="text-gray-500 font-medium">Global statistics and recent platform activity.</p>
+            <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h1 className="text-3xl font-bold text-gray-900 mb-1 tracking-tight">System Overview</h1>
+                    <p className="text-gray-500 font-medium">Global statistics and recent platform activity.</p>
+                </div>
+                {activityCount > 0 && (
+                    <button
+                        onClick={() => {
+                            if (typeof window !== 'undefined') {
+                                window.dispatchEvent(new CustomEvent('ggba:open-admin-activity-modal'));
+                            }
+                        }}
+                        className="inline-flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 font-bold text-xs hover:bg-amber-500/20 transition shadow-sm w-fit cursor-pointer"
+                    >
+                        <Bell className="w-4 h-4 text-amber-600 animate-bounce" />
+                        <span>{activityCount} New Activities</span>
+                        <span className="text-[#0F1B2D] underline font-semibold ml-1">View Alerts</span>
+                    </button>
+                )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">

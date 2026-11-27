@@ -8,6 +8,7 @@ import { getVisaConfigKey } from "@/lib/visaConfig";
 import { uploadToSupabaseS3 } from "@/lib/storage/supabaseS3";
 import { createApplicationPdf } from "@/lib/pdf/applicationPdf";
 import { createNotifications, listAdminUserIds } from "@/lib/notifications";
+import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
 
 const SUBMITTED_AT_KEY = "__submittedAt";
 
@@ -204,6 +205,22 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
 
       return app;
     });
+
+    notifyAdminOnEvent({
+      eventType: "FORM_SUBMITTED",
+      title: `Application Form Submitted: #${existing.id.slice(-8)}`,
+      body: `Visa application form for ${existing.destinationCountry} (${existing.purpose}) was submitted and is ready for review.`,
+      applicationId: existing.id,
+      actionUrl: `/portal/admin/applications`,
+      actionText: "Review Submitted Application →",
+      metadata: {
+        applicationId: existing.id,
+        country: existing.destinationCountry,
+        purpose: existing.purpose,
+        submittedBy: role,
+        hasPdfGenerated: Boolean(uploadedPdfUrl),
+      },
+    }).catch((err) => console.error("Admin notification error on application submit:", err));
 
     return NextResponse.json(updated);
   }

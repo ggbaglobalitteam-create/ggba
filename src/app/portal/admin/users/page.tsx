@@ -7,7 +7,9 @@ import { Card } from '@/components/portal/Card';
 import { Button } from '@/components/portal/Button';
 import { Table, TableRow, TableCell } from '@/components/portal/Table';
 import { StatusBadge } from '@/components/portal/StatusBadge';
-import { Search, Filter, Edit, ShieldCheck, Briefcase, User, Trash2, ExternalLink, X } from 'lucide-react';
+import { Search, Filter, Edit, ShieldCheck, Briefcase, User, Trash2, ExternalLink, X, Building2, KeyRound, Mail } from 'lucide-react';
+import { AgentProfileModal, FullAgentData } from '@/components/portal/AgentProfileModal';
+import { ResetPasswordModal, ResetPasswordUser } from '@/components/portal/ResetPasswordModal';
 
 type RoleFilter = "ALL" | "ADMIN" | "AGENT" | "APPLICANT";
 type UserRole = "ADMIN" | "AGENT" | "APPLICANT";
@@ -26,6 +28,19 @@ interface UserData {
         id: string;
         status: "PENDING" | "APPROVED" | "REJECTED";
         companyName: string | null;
+        address?: string | null;
+        businessRegistrationNo?: string | null;
+        taxId?: string | null;
+        directorId?: string | null;
+        createdAt?: string;
+        documents?: {
+            id: string;
+            type: string;
+            fileName: string;
+            fileUrl: string;
+            status: string;
+            createdAt?: string;
+        }[] | null;
     } | null;
 }
 
@@ -69,6 +84,9 @@ export default function UserManagementPage() {
     const [agentDocs, setAgentDocs] = useState<AgentDocumentItem[]>([]);
     const [docsLoading, setDocsLoading] = useState(false);
     const [docsError, setDocsError] = useState<string | null>(null);
+    const [selectedAgentProfile, setSelectedAgentProfile] = useState<FullAgentData | null>(null);
+    const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+    const [resetPasswordUser, setResetPasswordUser] = useState<ResetPasswordUser | null>(null);
 
     const loadUsers = async (active = true) => {
         setIsLoading(true);
@@ -209,8 +227,63 @@ export default function UserManagementPage() {
                         : prev
                 );
             }
+
+            if (selectedAgentProfile?.id === agentId) {
+                setSelectedAgentProfile((prev) =>
+                    prev ? { ...prev, status: nextStatus } : prev
+                );
+            }
         } finally {
             setUpdatingAgentId(null);
+        }
+    };
+
+    const openAgentProfile = (user: UserData) => {
+        if (!user.agent) return;
+        setSelectedAgentProfile({
+            id: user.agent.id,
+            companyName: user.agent.companyName,
+            businessRegistrationNo: user.agent.businessRegistrationNo,
+            taxId: user.agent.taxId,
+            directorId: user.agent.directorId,
+            address: user.agent.address,
+            status: user.agent.status,
+            createdAt: user.agent.createdAt,
+            user: {
+                id: user.id,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                email: user.email,
+                phone: user.phone,
+                suspended: user.suspended,
+                createdAt: user.createdAt,
+            },
+            documents: user.agent.documents || [],
+        });
+        setIsProfileModalOpen(true);
+    };
+
+    const handleToggleSuspend = async (userId: string, currentSuspended: boolean) => {
+        const nextSuspended = !currentSuspended;
+        const res = await fetch(`/api/users/${encodeURIComponent(userId)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ suspended: nextSuspended }),
+        });
+        if (!res.ok) {
+            const body = await res.json().catch(() => null);
+            alert(body?.error || "Failed to update user suspension status");
+            return;
+        }
+        setUsers((prev) =>
+            prev.map((u) => (u.id === userId ? { ...u, suspended: nextSuspended } : u))
+        );
+        if (selectedAgentProfile?.user?.id === userId) {
+            setSelectedAgentProfile((prev) =>
+                prev && prev.user
+                    ? { ...prev, user: { ...prev.user, suspended: nextSuspended } }
+                    : prev
+            );
         }
     };
 
@@ -259,7 +332,15 @@ export default function UserManagementPage() {
                     <h1 className="text-2xl font-bold tracking-tight text-[#1C2430]">User Management</h1>
                     <p className="text-gray-500 mt-1">Manage system administrators, agents, and applicants globally.</p>
                 </div>
-                <div className="w-full sm:w-auto">
+                <div className="w-full sm:w-auto flex items-center gap-2.5">
+                    <Button
+                        variant="secondary"
+                        className="w-full sm:w-auto flex items-center gap-2 border border-slate-300"
+                        onClick={() => router.push("/portal/admin/emails")}
+                    >
+                        <Mail className="w-4 h-4 text-[#C6A96A]" />
+                        Email Broadcast
+                    </Button>
                     <Button className="w-full sm:w-auto" onClick={() => router.push("/portal/admin/users/new")}>
                         Add New User
                     </Button>
@@ -334,7 +415,15 @@ export default function UserManagementPage() {
                         <TableRow key={user.id}>
                             <TableCell>
                                 <div className="flex flex-col">
-                                    <span className="font-semibold text-[#1C2430]">{user.firstName} {user.lastName}</span>
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="font-semibold text-[#1C2430]">{user.firstName} {user.lastName}</span>
+                                        {user.role === "AGENT" && user.agent?.companyName && (
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                                <Building2 className="w-3 h-3 text-[#C6A96A]" />
+                                                {user.agent.companyName}
+                                            </span>
+                                        )}
+                                    </div>
                                     <span className="text-xs text-gray-500 mt-0.5">{user.email}</span>
                                 </div>
                             </TableCell>
@@ -361,12 +450,23 @@ export default function UserManagementPage() {
                                         </button>
                                     </Link>
                                     {user.role === "AGENT" && user.agent && (
-                                        <button
-                                            onClick={() => void openAgentDocsModal(user)}
-                                            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors border border-indigo-100 hover:border-indigo-200 rounded-lg"
-                                        >
-                                            Agent Docs
-                                        </button>
+                                        <>
+                                            <button
+                                                onClick={() => openAgentProfile(user)}
+                                                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors border border-indigo-100 hover:border-indigo-200 rounded-lg shadow-sm"
+                                            >
+                                                <Building2 className="w-3.5 h-3.5" />
+                                                View Profile
+                                            </button>
+                                            <button
+                                                onClick={() => setResetPasswordUser(user)}
+                                                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 transition-colors border border-amber-200 rounded-lg shadow-sm"
+                                                title="Reset agent password"
+                                            >
+                                                <KeyRound className="w-3.5 h-3.5 text-amber-600" />
+                                                Reset Password
+                                            </button>
+                                        </>
                                     )}
                                     {user.role === "AGENT" && user.agent?.status === "PENDING" && (
                                         <>
@@ -510,6 +610,36 @@ export default function UserManagementPage() {
                     </div>
                 </div>
             )}
+
+            {/* Full Agent Profile Details Modal */}
+            <AgentProfileModal
+                isOpen={isProfileModalOpen}
+                onClose={() => setIsProfileModalOpen(false)}
+                agent={selectedAgentProfile}
+                onStatusUpdate={handleAgentDecision}
+                onSuspendToggle={handleToggleSuspend}
+                onResetPassword={() => {
+                    if (selectedAgentProfile?.user?.id) {
+                        setResetPasswordUser({
+                            id: selectedAgentProfile.user.id,
+                            firstName: selectedAgentProfile.user.firstName || '',
+                            lastName: selectedAgentProfile.user.lastName || '',
+                            email: selectedAgentProfile.user.email || '',
+                            role: 'AGENT',
+                            agent: {
+                                companyName: selectedAgentProfile.companyName,
+                            },
+                        });
+                    }
+                }}
+            />
+
+            {/* Reset Agent Password Modal */}
+            <ResetPasswordModal
+                isOpen={Boolean(resetPasswordUser)}
+                onClose={() => setResetPasswordUser(null)}
+                user={resetPasswordUser}
+            />
         </div>
     );
 }

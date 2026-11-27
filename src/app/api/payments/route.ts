@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
+import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
 
 const bodySchema = z.object({
   applicationId: z.string().min(1),
@@ -36,6 +37,20 @@ export async function POST(req: Request) {
       status: "PENDING",
     },
   });
+
+  notifyAdminOnEvent({
+    eventType: "PAYMENT_RECEIVED",
+    title: `Payment Received: €${parsed.data.amount} for App #${parsed.data.applicationId.slice(-8)}`,
+    body: `A payment of ${parsed.data.currency} ${parsed.data.amount} via ${parsed.data.method} was initiated for application ${parsed.data.applicationId}.`,
+    applicationId: parsed.data.applicationId,
+    actionUrl: "/portal/admin/payments",
+    actionText: "Inspect Payment →",
+    metadata: {
+      applicationId: parsed.data.applicationId,
+      amount: `${parsed.data.currency} ${parsed.data.amount}`,
+      method: parsed.data.method,
+    },
+  }).catch((err) => console.error("Admin notification error on payment:", err));
 
   return NextResponse.json(created, { status: 201 });
 }

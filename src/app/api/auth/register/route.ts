@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { sendVerificationOtpEmail } from "@/lib/email/authEmails";
+import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
 
 const EMAIL_EXISTS_MESSAGE =
   "This email address is already in use or registered. Please sign-in with your login credentials. If unable, contact support!";
@@ -91,6 +92,22 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Failed to send verification OTP email", { email, error });
     return jsonError(500, "Could not send verification email", "EMAIL_SEND_FAILED");
+  }
+
+  if (created.role === "AGENT") {
+    notifyAdminOnEvent({
+      eventType: "AGENT_REGISTERED",
+      title: `New Agent Registered: ${firstName} ${lastName}`,
+      body: `Agent ${firstName} ${lastName} (${email}) has registered on the platform and is pending approval.`,
+      actionUrl: "/portal/admin/users",
+      actionText: "Review Agent Profile →",
+      metadata: {
+        agentName: `${firstName} ${lastName}`,
+        email: email,
+        phone: phone || "Not provided",
+        role: "AGENT",
+      },
+    }).catch((err) => console.error("Admin notification error on agent register:", err));
   }
 
   return NextResponse.json(
