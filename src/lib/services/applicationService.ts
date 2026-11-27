@@ -1,4 +1,5 @@
 import { ApplicationFormState, ApplicationGatewayState } from '@/types/visa';
+import { track } from '@/lib/analytics/track';
 
 const CURRENT_APP_ID_KEY = 'ggba_current_application_id';
 const SUBMITTED_AT_KEY = '__submittedAt';
@@ -74,6 +75,11 @@ export const applicationService = {
         if (options?.rememberAsCurrent !== false) {
             setCurrentApplicationId(created.id);
         }
+        track('application_created', {
+            configKey: data.configKey || '',
+            destination: data.destinationCountry || '',
+            purpose: data.purpose || '',
+        });
         return created;
     },
 
@@ -164,6 +170,7 @@ export const applicationService = {
             method: 'PATCH',
             body: JSON.stringify({ action: 'SUBMIT' }),
         });
+        track('application_submitted', { applicationRef: id.slice(-6) });
     },
     cancelApplication: async (applicationId?: string): Promise<void> => {
         const id = await resolveApplicationId(applicationId);

@@ -37,6 +37,49 @@ body {
   color: white;
 }
 
+/* 
+ * Shared table layout
+ * Every data table in the app uses these rules: fixed, predictable column
+ * widths, wrapped cell content and rows that grow with their content.
+ * Table-specific column widths are supplied via <colgroup> (see Table.tsx).
+ */
+.portal-table {
+  width: 100%;
+  max-width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+/* Escape hatch for tables that must size columns from their content. */
+.portal-table--auto {
+  table-layout: auto;
+}
+
+.portal-table th,
+.portal-table td {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: middle;
+}
+
+.portal-table th {
+  vertical-align: bottom;
+}
+
+/* Icons and badges must not be squeezed into unreadable shapes by wrapping. */
+.portal-table th svg,
+.portal-table td svg {
+  flex-shrink: 0;
+}
+
+/* Never clip wrapped text inside table cells. */
+.portal-table td > * {
+  max-width: 100%;
+}
+
 /* Hide scrollbar for clean look but allow scrolling */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

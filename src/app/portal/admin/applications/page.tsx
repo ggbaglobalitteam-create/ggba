@@ -257,8 +257,19 @@ export default function AdminApplicationsPage() {
                     </div>
                 </div>
 
-                <div className="flex-1">
-                    <Table columns={['App ID', 'Applicant Info', 'Visa Details', 'Agent Ref', 'Status', 'Action']} className="border-0 shadow-none rounded-none w-full min-w-[950px]">
+                <div className="flex-1 min-w-0">
+                    <Table
+                        columns={[
+                            { label: 'App ID', width: '12%' },
+                            { label: 'Applicant Info', width: '24%' },
+                            { label: 'Visa Details', width: '16%' },
+                            { label: 'Agent Ref', width: '15%' },
+                            { label: 'Status', width: '13%' },
+                            { label: 'Action', width: '20%' },
+                        ]}
+                        className="border-0 shadow-none rounded-none w-full"
+                        minWidth="950px"
+                    >
                         {filtered.map((app) => (
                             <TableRow key={app.id}>
                                 <TableCell className="font-bold text-gray-900 text-xs tracking-wider">{formatApplicationRef(app.id)}</TableCell>
@@ -278,10 +289,10 @@ export default function AdminApplicationsPage() {
                                         <button
                                             type="button"
                                             onClick={() => app.agentId && setActiveTab(app.agentId)}
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-700 text-[11px] font-bold rounded-md border border-indigo-100 tracking-wide cursor-pointer hover:bg-indigo-100 transition-colors tooltip group relative text-left max-w-[180px] truncate"
+                                            className="inline-flex items-start gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-700 text-[11px] font-bold rounded-md border border-indigo-100 tracking-wide cursor-pointer hover:bg-indigo-100 transition-colors tooltip group relative text-left max-w-full break-words"
                                             title={app.agent?.companyName ? `Click to view ${app.agent.companyName}` : undefined}
                                         >
-                                            <span className="truncate">{app.agent?.companyName || formatAgentRef(app.agentId)}</span>
+                                            <span className="min-w-0 break-words">{app.agent?.companyName || formatAgentRef(app.agentId)}</span>
                                             <span className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-gray-900 text-white text-xs px-2.5 py-1 rounded whitespace-nowrap z-10 shadow-lg font-normal">
                                                 {app.agent?.companyName ? `Filter by ${app.agent.companyName}` : `Ref: ${formatAgentRef(app.agentId)}`}
                                             </span>

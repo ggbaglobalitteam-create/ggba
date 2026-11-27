@@ -96,6 +96,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const ok = await bcrypt.compare(password, user.password);
         if (!ok) return null;
 
+        // Login tracking for inactivity reminders. Best-effort: a logging
+        // failure must never block sign-in.
+        try {
+          await prisma.userActivity.upsert({
+            where: { userId: user.id },
+            create: { userId: user.id, lastLoginAt: new Date() },
+            update: { lastLoginAt: new Date() },
+          });
+        } catch (error) {
+          console.error("[auth] failed to record last login", error);
+        }
+
         return {
           id: user.id,
           email: user.email,

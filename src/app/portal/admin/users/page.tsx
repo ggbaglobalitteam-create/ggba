@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from "next/navigation";
 import { Card } from '@/components/portal/Card';
 import { Button } from '@/components/portal/Button';
-import { Table, TableRow, TableCell } from '@/components/portal/Table';
+import { Table, TableRow, TableCell, TableActions } from '@/components/portal/Table';
 import { StatusBadge } from '@/components/portal/StatusBadge';
 import { Search, Filter, Edit, ShieldCheck, Briefcase, User, Trash2, ExternalLink, X, Building2, KeyRound, Mail } from 'lucide-react';
 import { AgentProfileModal, FullAgentData } from '@/components/portal/AgentProfileModal';
@@ -397,7 +397,16 @@ export default function UserManagementPage() {
             </Card>
 
             {/* Data Table */}
-            <Table columns={['User', 'Role', 'Status', 'Date Joined', 'Actions']}>
+            <Table
+                columns={[
+                    { label: 'User', width: '26%' },
+                    { label: 'Role', width: '12%' },
+                    { label: 'Status', width: '12%' },
+                    { label: 'Date Joined', width: '14%' },
+                    { label: 'Actions', width: '36%' },
+                ]}
+                minWidth="900px"
+            >
                 {isLoading ? (
                     <TableRow>
                         <TableCell colSpan={5}>
@@ -442,7 +451,7 @@ export default function UserManagementPage() {
                                 </span>
                             </TableCell>
                             <TableCell>
-                                <div className="flex items-center gap-2">
+                                <TableActions>
                                     <Link href={`/portal/admin/users/${user.id}`}>
                                         <button className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#C6A96A] bg-[#C6A96A]/10 hover:bg-[#C6A96A]/20 transition-colors border border-transparent hover:border-[#C6A96A]/30 rounded-lg">
                                             <Edit className="w-3.5 h-3.5" />
@@ -494,7 +503,7 @@ export default function UserManagementPage() {
                                         <Trash2 className="w-3.5 h-3.5" />
                                         {removingId === user.id ? 'Removing...' : 'Remove'}
                                     </button>
-                                </div>
+                                </TableActions>
                             </TableCell>
                         </TableRow>
                     ))

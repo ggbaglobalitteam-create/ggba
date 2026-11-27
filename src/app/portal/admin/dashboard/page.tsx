@@ -131,8 +131,17 @@ export default function AdminDashboard() {
                         <h2 className="text-lg font-bold text-gray-900 tracking-tight">Recent Applications</h2>
                         <Link href="/portal/admin/applications" className="text-sm font-semibold text-[#C6A96A] hover:text-[#096dd9]">View all</Link>
                     </div>
-                    <div className="flex-1">
-                        <Table columns={['App ID', 'Applicant', 'Status', 'Action']} className="border-0 shadow-none rounded-none w-full">
+                    <div className="flex-1 min-w-0">
+                        <Table
+                            columns={[
+                                { label: 'App ID', width: '22%' },
+                                { label: 'Applicant', width: '34%' },
+                                { label: 'Status', width: '22%' },
+                                { label: 'Action', width: '22%' },
+                            ]}
+                            className="border-0 shadow-none rounded-none w-full"
+                            minWidth="520px"
+                        >
                             {recentApps.map((app) => {
                                 const applicantName = `${app?.applicant?.firstName || ''} ${app?.applicant?.lastName || ''}`.trim() || app?.applicant?.email || 'Applicant';
                                 const statusLabel = (app.status || '').toString().replace(/_/g, ' ');
@@ -162,8 +171,17 @@ export default function AdminDashboard() {
                         <h2 className="text-lg font-bold text-gray-900 tracking-tight">Recent Transactions</h2>
                         <Link href="/portal/admin/payments" className="text-sm font-semibold text-[#C6A96A] hover:text-[#096dd9]">View all</Link>
                     </div>
-                    <div className="flex-1">
-                        <Table columns={['TXN ID', 'Amount', 'Status', 'Method']} className="border-0 shadow-none rounded-none w-full">
+                    <div className="flex-1 min-w-0">
+                        <Table
+                            columns={[
+                                { label: 'TXN ID', width: '30%' },
+                                { label: 'Amount', width: '22%' },
+                                { label: 'Status', width: '24%' },
+                                { label: 'Method', width: '24%' },
+                            ]}
+                            className="border-0 shadow-none rounded-none w-full"
+                            minWidth="480px"
+                        >
                             {recentPayments.map((pay) => (
                                 <TableRow key={pay.id}>
                                     <TableCell className="font-bold text-gray-900 text-xs tracking-wider">{pay.id}</TableCell>

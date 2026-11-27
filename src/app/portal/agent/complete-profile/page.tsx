@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { agentService, AgentProfile, readAgentProfileDraftForIds, writeAgentProfileDraftForIds } from '@/lib/services/agentService';
 import { useSession } from 'next-auth/react';
 import { UploadCloud, ExternalLink } from 'lucide-react';
+import { track } from '@/lib/analytics/track';
 
 type AgentDocumentType = 'BUSINESS_REGISTRATION' | 'TAX_PAN' | 'IDENTITY_DOCUMENT';
 
@@ -131,6 +132,7 @@ export default function CompleteProfilePage() {
                 directorId: directorId
             });
             if (updated) {
+                track('agent_profile_completed');
                 setAgentProfile(updated);
                 setIsSubmitted(updated.isProfileComplete || updated.status === 'pending' || updated.status === 'approved');
                 writeAgentProfileDraftForIds({

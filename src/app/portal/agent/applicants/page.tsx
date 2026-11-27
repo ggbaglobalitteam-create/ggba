@@ -114,8 +114,18 @@ export default function AgentApplicantsPage() {
                     </Button>
                 </div>
 
-                <div className="flex-1">
-                    <Table columns={['Applicant Details', 'Visa Details', 'Applied On', 'Status', 'Actions']} className="border-0 shadow-none rounded-none w-full min-w-[800px]">
+                <div className="flex-1 min-w-0">
+                    <Table
+                        columns={[
+                            { label: 'Applicant Details', width: '28%' },
+                            { label: 'Visa Details', width: '20%' },
+                            { label: 'Applied On', width: '14%' },
+                            { label: 'Status', width: '14%' },
+                            { label: 'Actions', width: '24%' },
+                        ]}
+                        className="border-0 shadow-none rounded-none w-full"
+                        minWidth="860px"
+                    >
                         {filtered.map((app) => (
                             <TableRow key={app.id}>
                                 <TableCell>

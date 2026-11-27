@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { visaConfigService } from '@/lib/services/visaConfigService';
 import { getPostPaymentRoute, resolveFlow } from '@/lib/applicationFlow';
 import { applicationService } from '@/lib/services/applicationService';
+import { track } from '@/lib/analytics/track';
 
 type PaymentMethod = 'card' | 'bank';
 type ServiceId = 'application-handling' | 'application-fee' | 'professional-services' | 'consultancy-package' | 'other';
@@ -128,7 +129,8 @@ export default function PaymentPage() {
 
             if (appId && totalAmount > 0) {
                 const methodLabel = method === 'card' ? 'Credit / Debit Card' : 'Bank Transfer';
-                await fetch('/api/payments', {
+                track('payment_started', { method });
+                const paymentRes = await fetch('/api/payments', {
                     method: 'POST',
                     headers: { 'content-type': 'application/json' },
                     body: JSON.stringify({
@@ -139,6 +141,9 @@ export default function PaymentPage() {
                         services: displaySelectedItems,
                     })
                 });
+                if (paymentRes.ok) {
+                    track('payment_completed', { method, currency: 'EUR' });
+                }
             }
 
             router.push(getPostPaymentRoute(config));

@@ -903,8 +903,16 @@ export default function AdminEmailBroadcastPage() {
           </div>
 
           {logs.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+            <div className="w-full max-w-full overflow-x-auto">
+              <table className="portal-table w-full text-left text-xs" style={{ minWidth: '720px' }}>
+                <colgroup>
+                  <col style={{ width: '18%' }} />
+                  <col style={{ width: '28%' }} />
+                  <col style={{ width: '16%' }} />
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '14%' }} />
+                </colgroup>
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider">
                     <th className="py-3 px-3">Date & Time</th>
@@ -918,10 +926,10 @@ export default function AdminEmailBroadcastPage() {
                 <tbody className="divide-y divide-slate-100">
                   {logs.map((log) => (
                     <tr key={log.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-3 whitespace-nowrap text-slate-500 font-mono">
+                      <td className="py-3 px-3 text-slate-500 font-mono">
                         {new Date(log.createdAt).toLocaleString()}
                       </td>
-                      <td className="py-3 px-3 font-medium text-slate-800 max-w-xs truncate">{log.subject}</td>
+                      <td className="py-3 px-3 font-medium text-slate-800 break-words">{log.subject}</td>
                       <td className="py-3 px-3 text-slate-600">
                         <span className="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-semibold text-slate-700">
                           {log.targetAudience.replace(/_/g, " ")}
@@ -943,7 +951,7 @@ export default function AdminEmailBroadcastPage() {
                           {log.status}
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-slate-500 truncate">{log.sentByEmail || "Admin"}</td>
+                      <td className="py-3 px-3 text-slate-500 break-words">{log.sentByEmail || "Admin"}</td>
                     </tr>
                   ))}
                 </tbody>

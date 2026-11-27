@@ -351,14 +351,20 @@ function TabEarnings() {
                     Expected Earnings
                 </h2>
                 <p className="text-sm text-slate-500 mb-6">Indicative monthly salary ranges across regions and career stages (USD)</p>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm border-collapse">
+                <div className="w-full max-w-full overflow-x-auto">
+                    <table className="portal-table w-full text-sm" style={{ minWidth: '640px' }}>
+                        <colgroup>
+                            <col style={{ width: '18%' }} />
+                            <col style={{ width: '22%' }} />
+                            <col style={{ width: '24%' }} />
+                            <col style={{ width: '36%' }} />
+                        </colgroup>
                         <thead>
                             <tr>
-                                <th className="px-5 py-3.5 text-left font-semibold text-slate-700 border border-slate-200 bg-slate-50 w-1/4">Location</th>
-                                <th className="px-5 py-3.5 text-left font-semibold text-slate-700 border border-slate-200 bg-slate-50 w-1/4">Position</th>
-                                <th className="px-5 py-3.5 text-left font-semibold text-slate-700 border border-slate-200 bg-slate-50 w-1/4">Monthly Salary Range (USD)</th>
-                                <th className="px-5 py-3.5 text-left font-semibold text-slate-700 border border-slate-200 bg-slate-50 w-1/4">Notes</th>
+                                <th className="px-5 py-3.5 text-left font-semibold text-slate-700 border border-slate-200 bg-slate-50">Location</th>
+                                <th className="px-5 py-3.5 text-left font-semibold text-slate-700 border border-slate-200 bg-slate-50">Position</th>
+                                <th className="px-5 py-3.5 text-left font-semibold text-slate-700 border border-slate-200 bg-slate-50">Monthly Salary Range (USD)</th>
+                                <th className="px-5 py-3.5 text-left font-semibold text-slate-700 border border-slate-200 bg-slate-50">Notes</th>
                             </tr>
                         </thead>
                         <tbody>

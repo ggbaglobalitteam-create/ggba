@@ -1,5 +1,6 @@
 import { DocumentUploadState } from '@/types/visa';
 import { applicationService } from './applicationService';
+import { track } from '@/lib/analytics/track';
 
 type ApiDocumentStatus = 'PENDING' | 'UPLOADED' | 'VERIFIED' | 'REJECTED';
 
@@ -81,6 +82,7 @@ export const documentService = {
             throw new Error(data?.error || 'Upload failed');
         }
         const saved = await res.json().catch(() => ({}));
+        track('documents_started', { documentId: docId });
 
         return {
             status: 'uploaded',

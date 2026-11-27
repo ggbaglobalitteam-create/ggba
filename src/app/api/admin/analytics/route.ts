@@ -1,7 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, jsonError, requireSession } from "@/lib/api/routeUtils";
 import { getCountryFlag } from "@/lib/analytics/geo";
+import {
+  FUNNEL_STEPS,
+  FUNNEL_STEP_LABELS,
+  type FunnelStep,
+} from "@/lib/analytics/events";
+
+export const dynamic = "force-dynamic";
+
+const RANGE_DAYS = [7, 30, 90];
+
+function median(values: number[]): number | null {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? Math.round((sorted[middle - 1] + sorted[middle]) / 2)
+    : Math.round(sorted[middle]);
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -10,8 +29,9 @@ export async function GET(req: NextRequest) {
     if (getSessionRole(session) !== "ADMIN") return jsonError(403, "Forbidden", "FORBIDDEN");
 
     const { searchParams } = new URL(req.url);
-    const period = searchParams.get("period") || "30d";
 
+    // Web visit report window (today / 7d / 30d / all).
+    const period = searchParams.get("period") || "30d";
     const now = new Date();
     let startDate: Date | undefined;
 
@@ -26,6 +46,11 @@ export async function GET(req: NextRequest) {
     const where = startDate ? { createdAt: { gte: startDate } } : {};
     const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
 
+    // Funnel report window (7 / 30 / 90 days).
+    const requestedDays = Number(searchParams.get("days") ?? 30);
+    const days = RANGE_DAYS.includes(requestedDays) ? requestedDays : 30;
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
     const [
       totalVisits,
       uniqueVisitorsList,
@@ -36,6 +61,7 @@ export async function GET(req: NextRequest) {
       deviceGroups,
       browserGroups,
       recentVisits,
+      events,
     ] = await Promise.all([
       prisma.webVisit.count({ where }),
       prisma.webVisit.findMany({
@@ -85,9 +111,16 @@ export async function GET(req: NextRequest) {
         orderBy: { createdAt: "desc" },
         take: 25,
       }),
+      prisma.analyticsEvent.findMany({
+        where: {
+          createdAt: { gte: since },
+          name: { in: [...FUNNEL_STEPS, "page_view"] },
+        },
+        select: { name: true, sessionId: true, createdAt: true, country: true },
+        orderBy: { createdAt: "asc" },
+        take: 100_000,
+      }),
     ]);
-
-    const uniqueVisitors = uniqueVisitorsList.length;
 
     // Format countries with flag and %
     const countries = countryGroups.map((c) => ({
@@ -129,10 +162,75 @@ export async function GET(req: NextRequest) {
       percentage: totalVisits > 0 ? Math.round((b._count.id / totalVisits) * 100) : 0,
     }));
 
+    // First occurrence of each funnel step per session, so repeated visits do
+    // not inflate the funnel.
+    const firstByStep = new Map<FunnelStep, Map<string, number>>();
+    for (const step of FUNNEL_STEPS) firstByStep.set(step, new Map());
+
+    const pageViewSessions = new Set<string>();
+    const eventCountries = new Map<string, Set<string>>();
+
+    for (const event of events) {
+      if (event.name === "page_view") {
+        pageViewSessions.add(event.sessionId);
+      } else if (firstByStep.has(event.name as FunnelStep)) {
+        const store = firstByStep.get(event.name as FunnelStep)!;
+        const time = event.createdAt.getTime();
+        if (!store.has(event.sessionId)) store.set(event.sessionId, time);
+      }
+
+      if (event.country) {
+        const set = eventCountries.get(event.country) ?? new Set<string>();
+        set.add(event.sessionId);
+        eventCountries.set(event.country, set);
+      }
+    }
+
+    let previousSessions: number | null = null;
+    let previousStep: FunnelStep | null = null;
+
+    const funnel = FUNNEL_STEPS.map((step) => {
+      const store = firstByStep.get(step)!;
+      const sessions = store.size;
+      const deltas: number[] = [];
+
+      if (previousStep) {
+        const previousStore = firstByStep.get(previousStep)!;
+        store.forEach((time, sessionId) => {
+          const earlier = previousStore.get(sessionId);
+          if (earlier !== undefined && time >= earlier) deltas.push((time - earlier) / 1000);
+        });
+      }
+
+      const conversion =
+        previousSessions && previousSessions > 0 ? sessions / previousSessions : null;
+      const row = {
+        step,
+        label: FUNNEL_STEP_LABELS[step],
+        sessions,
+        conversionFromPrevious: conversion,
+        dropOff: conversion === null ? null : Math.max(0, 1 - conversion),
+        medianSecondsFromPrevious: median(deltas),
+      };
+
+      previousSessions = sessions;
+      previousStep = step;
+      return row;
+    });
+
+    const traffic = {
+      totalSessions: pageViewSessions.size,
+      totalPageViews: events.filter((event) => event.name === "page_view").length,
+      countries: Array.from(eventCountries.entries())
+        .map(([country, sessions]) => ({ country, sessions: sessions.size }))
+        .sort((a, b) => b.sessions - a.sessions)
+        .slice(0, 10),
+    };
+
     return NextResponse.json({
       summary: {
         totalVisits,
-        uniqueVisitors,
+        uniqueVisitors: uniqueVisitorsList.length,
         todayVisits,
         topCountry: countries[0]?.name || "None yet",
         topCountryFlag: countries[0]?.flag || "🌐",
@@ -158,6 +256,11 @@ export async function GET(req: NextRequest) {
         createdAt: v.createdAt.toISOString(),
       })),
       period,
+      range: { days, since: since.toISOString() },
+      funnel,
+      traffic,
+      baselineNote:
+        "Event collection starts when analytics ships; earlier traffic is not backfilled.",
     });
   } catch (err: unknown) {
     console.error("[Admin Analytics API Error]", err);

@@ -10,6 +10,7 @@ import { visaConfigService } from '@/lib/services/visaConfigService';
 import { applicationService } from '@/lib/services/applicationService';
 import { documentService } from '@/lib/services/documentService';
 import { getPostDocumentsRoute, resolveFlow } from '@/lib/applicationFlow';
+import { track } from '@/lib/analytics/track';
 
 type ApplicationListItem = {
     id: string;
@@ -116,7 +117,17 @@ export default function UploadDocumentsPage() {
                 fileSize: file.size,
                 file,
             }, selectedApplicationId);
-            setDocsState(prev => ({ ...prev, [docId]: newDoc as any }));
+            const nextDocs = { ...docsState, [docId]: newDoc as any };
+            setDocsState(nextDocs);
+
+            const requiredDocs = (visaConfig?.documentsRequired ?? []).filter(d => d.required);
+            if (
+                requiredDocs.length > 0 &&
+                requiredDocs.every(d => Boolean(nextDocs[d.id])) &&
+                requiredDocs.some(d => d.id === docId)
+            ) {
+                track('documents_completed', { documents: requiredDocs.length });
+            }
         } catch (e) {
             console.error(e);
             setErrors(prev => ({ ...prev, [docId]: 'Upload failed' }));

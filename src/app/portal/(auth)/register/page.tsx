@@ -4,6 +4,7 @@ import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
+import { track } from '@/lib/analytics/track';
 
 const EMAIL_EXISTS_ALERT =
     "This email address is already in use or registered. Please sign-in with your login credentials. If unable, contact support!";
@@ -39,6 +40,7 @@ function RegisterContent() {
             return;
         }
         setIsLoading(true);
+        track('register_started', { role: isAgent ? 'agent' : 'applicant' });
 
         try {
             const res = await fetch('/api/auth/register', {
@@ -65,6 +67,7 @@ function RegisterContent() {
                 throw new Error(data?.error || 'Registration failed. Please try again.');
             }
 
+            track('register_completed', { role: isAgent ? 'agent' : 'applicant' });
             setIsLoading(false);
             router.push(`/portal/verify-otp?id=${encodeURIComponent(email)}&role=${isAgent ? 'agent' : 'applicant'}`);
         } catch (error) {

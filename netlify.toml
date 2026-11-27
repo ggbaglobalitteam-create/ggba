@@ -1,0 +1,8 @@
+[functions]
+  directory = "netlify/functions"
+
+[functions."reminders"]
+  schedule = "0 3 * * *"
+
+[functions."analytics-retention"]
+  schedule = "0 4 * * 0"

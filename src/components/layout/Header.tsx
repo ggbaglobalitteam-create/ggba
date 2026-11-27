@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, ChevronDown, GraduationCap, Users } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
+import HeaderWidgets from "@/components/layout/HeaderWidgets";
 
 export default function Header() {
     const [isScrolled, setIsScrolled] = useState(false);
@@ -57,7 +58,7 @@ export default function Header() {
 
     return (
         <header
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "bg-[#0F1B2D] shadow-md py-4" : "bg-[#0F1B2D] py-6 shadow-sm"
+            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "bg-[#0F1B2D] shadow-md py-4 lg:py-2" : "bg-[#0F1B2D] py-6 lg:py-2.5 shadow-sm"
                 }`}
         >
             <div className="container mx-auto px-6 max-w-[1400px] flex items-center justify-between">
@@ -147,6 +148,8 @@ export default function Header() {
                     {isMobileMenuOpen ? <X className="text-white" /> : <Menu className="text-white" />}
                 </button>
             </div>
+
+            <HeaderWidgets />
 
             {/* Mobile Nav */}
             {isMobileMenuOpen && (

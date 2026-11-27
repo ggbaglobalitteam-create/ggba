@@ -69,6 +69,7 @@ model User {
   statusHistoryChanges   StatusHistory[] @relation("ChangedByUser")
   sentMessages          Message[]       @relation("MessageSender")
   notifications         Notification[]
+  activity              UserActivity?
 }
 
 enum UserRole {
@@ -293,6 +294,63 @@ model EmailTemplate {
   isSystem  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// Login tracking lives in its own table because the deployed `User` table is
+// owned by another DB role and cannot be altered by the app role.
+model UserActivity {
+  userId      String   @id
+  lastLoginAt DateTime
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([lastLoginAt])
+}
+
+model ReminderLog {
+  id        String   @id @default(cuid())
+  userId    String
+  rule      String   // KYC_INCOMPLETE | INACTIVE | PENDING_WORK
+  dedupeKey String
+  channel   String   // EMAIL
+  status    String   // SENT | FAILED | SKIPPED
+  error     String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@unique([userId, rule, dedupeKey, channel])
+  @@index([createdAt])
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  name       String
+  userId     String?
+  sessionId  String
+  path       String?
+  country    String?
+  properties Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([sessionId, createdAt])
+}
+
+model MarketingAsset {
+  id          String   @id @default(cuid())
+  title       String
+  description String?  @db.Text
+  category    String   // BROCHURE | FLYER | SOCIAL | PRESENTATION | OTHER
+  country     String?
+  fileUrl     String   @db.Text
+  fileType    String
+  sizeBytes   Int?
+  isPublished Boolean  @default(true)
+  uploadedBy  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category, isPublished])
 }
 
 model BulkEmailLog {

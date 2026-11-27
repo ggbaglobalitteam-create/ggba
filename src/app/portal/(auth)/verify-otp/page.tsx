@@ -5,6 +5,7 @@ import { Button } from '@/components/portal/Button';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
+import { track } from '@/lib/analytics/track';
 
 function VerifyOtpContent() {
     const searchParams = useSearchParams();
@@ -68,6 +69,8 @@ function VerifyOtpContent() {
                 const data = await res.json().catch(() => ({}));
                 throw new Error(data?.error || 'Verification failed');
             }
+
+            track('otp_verified');
 
             const data = await res.json().catch(() => ({}));
 

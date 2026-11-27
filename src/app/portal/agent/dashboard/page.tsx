@@ -11,6 +11,8 @@ import { agentService, AgentProfile, readAgentProfileDraftForIds } from '@/lib/s
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { TierBadge } from '@/components/portal/TierBadge';
+import type { TierKey } from '@/lib/gamification/tiers';
 
 type AgentApplicationItem = {
     id: string;
@@ -31,6 +33,16 @@ export default function AgentDashboard() {
     const [agentProfile, setAgentProfile] = useState<AgentProfile | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [applications, setApplications] = useState<AgentApplicationItem[]>([]);
+    const [tier, setTier] = useState<TierKey | null>(null);
+
+    useEffect(() => {
+        fetch('/api/agents/me/rewards')
+            .then((res) => (res.ok ? res.json() : null))
+            .then((json) => {
+                if (json?.tier?.key) setTier(json.tier.key as TierKey);
+            })
+            .catch(() => undefined);
+    }, []);
 
     useEffect(() => {
         const loadProfile = async () => {
@@ -163,7 +175,10 @@ export default function AgentDashboard() {
 
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-900 mb-1 tracking-tight">Agent Overview</h1>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <h1 className="text-3xl font-bold text-gray-900 mb-1 tracking-tight">Agent Overview</h1>
+                        {tier ? <TierBadge tier={tier} /> : null}
+                    </div>
                     <p className="text-gray-500">Manage your applicants and track their visa statuses.</p>
                 </div>
                 <Link href="/portal/agent/applicants/new">
@@ -196,8 +211,18 @@ export default function AgentDashboard() {
                         <h2 className="text-lg font-bold text-gray-900 tracking-tight">Recent Applicants</h2>
                         <Link href="/portal/agent/applicants" className="text-sm font-semibold text-[#C6A96A] hover:text-[#096dd9]">View all</Link>
                     </div>
-                    <div className="flex-1">
-                        <Table columns={['Applicant', 'Visa Type', 'Destination', 'Status', 'Action']} className="border-0 shadow-none rounded-none">
+                    <div className="flex-1 min-w-0">
+                        <Table
+                            columns={[
+                                { label: 'Applicant', width: '28%' },
+                                { label: 'Visa Type', width: '17%' },
+                                { label: 'Destination', width: '20%' },
+                                { label: 'Status', width: '17%' },
+                                { label: 'Action', width: '18%' },
+                            ]}
+                            className="border-0 shadow-none rounded-none"
+                            minWidth="620px"
+                        >
                             {applications.slice(0, 4).map((app) => {
                                 const applicantName = `${app?.applicant?.firstName || ''} ${app?.applicant?.lastName || ''}`.trim() || app?.applicant?.email || 'Applicant';
                                 const statusLabel = (app.status || '').toString().replace(/_/g, ' ');

@@ -127,23 +127,34 @@ export default function AdminPaymentsPage() {
                     </div>
                 </div>
 
-                <div className="flex-1">
-                    <Table columns={['Transaction Receipt', 'Timestamp', 'Reference Code', 'Net Amount', 'Method / Gateway', 'Final Status']} className="border-0 shadow-none rounded-none w-full min-w-[950px]">
+                <div className="flex-1 min-w-0">
+                    <Table
+                        columns={[
+                            { label: 'Transaction Receipt', width: '18%' },
+                            { label: 'Timestamp', width: '14%' },
+                            { label: 'Reference Code', width: '18%' },
+                            { label: 'Net Amount', width: '14%' },
+                            { label: 'Method / Gateway', width: '20%' },
+                            { label: 'Final Status', width: '16%' },
+                        ]}
+                        className="border-0 shadow-none rounded-none w-full"
+                        minWidth="950px"
+                    >
                         {filtered.map((pay) => (
                             <TableRow key={pay.id} className="group">
                                 <TableCell className="font-extrabold text-gray-900 text-xs tracking-wider cursor-pointer group-hover:text-[#C6A96A] transition-colors">{pay.id}</TableCell>
                                 <TableCell className="text-xs font-bold text-gray-500 tracking-wide uppercase">{new Date(pay.createdAt).toLocaleDateString()}</TableCell>
                                 <TableCell>
-                                    <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded inline-block cursor-pointer hover:bg-indigo-100 transition-colors uppercase tracking-widest">{pay.applicationId}</span>
+                                    <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded inline-block max-w-full break-words cursor-pointer hover:bg-indigo-100 transition-colors uppercase tracking-widest">{pay.applicationId}</span>
                                 </TableCell>
                                 <TableCell>
                                     <div className="font-black text-gray-900 text-base">€{Number(pay.amount).toFixed(2)}</div>
                                     <div className="text-[10px] uppercase text-gray-400 font-bold mt-0.5 tracking-widest">EUR</div>
                                 </TableCell>
                                 <TableCell>
-                                    <div className="flex items-center gap-2">
-                                        {pay.method.includes('Card') ? <div className="w-6 h-4 bg-indigo-100 rounded"></div> : <div className="w-6 h-4 bg-teal-100 rounded"></div>}
-                                        <span className="font-bold text-gray-800 text-xs">{pay.method}</span>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {pay.method.includes('Card') ? <div className="w-6 h-4 bg-indigo-100 rounded shrink-0"></div> : <div className="w-6 h-4 bg-teal-100 rounded shrink-0"></div>}
+                                        <span className="font-bold text-gray-800 text-xs break-words">{pay.method}</span>
                                     </div>
                                 </TableCell>
                                 <TableCell><StatusBadge status={String(pay.status).toLowerCase() === 'completed' ? 'Success' : String(pay.status)} /></TableCell>
