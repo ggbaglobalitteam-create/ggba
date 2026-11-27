@@ -4,6 +4,7 @@ import React, { useState, useRef, Suspense } from 'react';
 import { Button } from '@/components/portal/Button';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 
 function VerifyOtpContent() {
     const searchParams = useSearchParams();
@@ -13,6 +14,7 @@ function VerifyOtpContent() {
     const [otp, setOtp] = useState(['', '', '', '', '', '']);
     const [isLoading, setIsLoading] = useState(false);
     const [isResending, setIsResending] = useState(false);
+    const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
     const handleChange = (index: number, value: string) => {
@@ -48,7 +50,7 @@ function VerifyOtpContent() {
         // Focus the next empty input or the last one
         const nextEmptyIndex = pastedData.length < 6 ? pastedData.length : 5;
         inputRefs.current[nextEmptyIndex]?.focus();
-    }
+    };
 
     const handleVerify = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -67,11 +69,38 @@ function VerifyOtpContent() {
                 throw new Error(data?.error || 'Verification failed');
             }
 
+            const data = await res.json().catch(() => ({}));
+
+            if (data?.autoLoginToken) {
+                setSuccessMessage('Identity verified! Directing to your portal session...');
+                const signInRes = await signIn('credentials', {
+                    redirect: false,
+                    email: displayEmail,
+                    autoLoginToken: data.autoLoginToken,
+                });
+
+                if (signInRes?.ok) {
+                    const userRole = String(data.role || searchParams.get('role') || 'applicant').toLowerCase();
+                    const targetRoute =
+                        userRole === 'admin'
+                            ? '/portal/admin/dashboard'
+                            : userRole === 'agent'
+                                ? '/portal/agent/dashboard'
+                                : '/portal/applicant/dashboard';
+
+                    router.replace(targetRoute);
+                    router.refresh();
+                    return;
+                }
+            }
+
+            // Fallback if auto-login is not supported or token failed
             setIsLoading(false);
-            router.push(`/portal/login`);
+            router.push(`/portal/login?verified=true`);
         } catch (err) {
             console.error(err);
             setIsLoading(false);
+            setSuccessMessage(null);
             alert('Invalid or expired code. Please try again.');
         }
     };
@@ -124,6 +153,13 @@ function VerifyOtpContent() {
                 <p className="text-[#6B7280] text-[15px] sm:text-base">Enter the code sent to <span className="text-[#1C2430] font-semibold">{displayEmail}</span>.</p>
             </div>
 
+            {successMessage && (
+                <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-3 animate-in fade-in">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
+                    <span>{successMessage}</span>
+                </div>
+            )}
+
             <form onSubmit={handleVerify} className="space-y-8">
                 <div className="flex justify-between gap-2 sm:gap-4 max-w-sm mx-auto">
                     {otp.map((digit, idx) => (
@@ -144,7 +180,7 @@ function VerifyOtpContent() {
                 </div>
 
                 <Button type="submit" fullWidth isLoading={isLoading} className="py-2.5 text-base shadow-sm">
-                    Verify Email
+                    {successMessage ? "Redirecting to Dashboard..." : "Verify & Sign In"}
                 </Button>
             </form>
 

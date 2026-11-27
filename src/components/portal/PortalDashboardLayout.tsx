@@ -234,15 +234,29 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                             )}
                         </div>
                         <div className="flex items-center gap-2 sm:gap-4 pl-4 border-l border-[#E5EAF2]">
-                            <div className="flex items-center gap-3 cursor-pointer group">
-                                <div className="w-9 h-9 bg-[#0F1B2D] border border-[#E5EAF2] rounded-full flex items-center justify-center text-[#C6A96A] font-semibold text-sm">
-                                    {initials}
+                            <Link
+                                href={
+                                    role === 'admin'
+                                        ? '/portal/admin/profile'
+                                        : role === 'agent'
+                                            ? '/portal/agent/profile'
+                                            : '/portal/applicant/profile'
+                                }
+                                className="flex items-center gap-3 cursor-pointer group"
+                                title="Manage Profile & Settings"
+                            >
+                                <div className="w-9 h-9 bg-[#0F1B2D] border border-[#E5EAF2] rounded-full overflow-hidden flex items-center justify-center text-[#C6A96A] font-semibold text-sm shrink-0 group-hover:ring-2 group-hover:ring-[#C6A96A]/50 transition-all shadow-xs">
+                                    {session?.user?.image ? (
+                                        <img src={session.user.image} alt={displayName} className="w-full h-full object-cover" />
+                                    ) : (
+                                        initials
+                                    )}
                                 </div>
                                 <div className="hidden md:block">
                                     <p className="text-sm font-semibold text-[#1C2430] leading-none mb-1 group-hover:text-[#C6A96A] transition-colors mt-1">{displayName}</p>
                                     <p className="text-[11px] font-medium text-[#6B7280] uppercase tracking-widest">{role || 'GUEST'}</p>
                                 </div>
-                            </div>
+                            </Link>
                             <div className="h-6 w-px bg-gray-200 hidden md:block"></div>
                             <button
                                 onClick={() => logout()}

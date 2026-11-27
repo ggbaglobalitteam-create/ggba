@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -34,14 +35,24 @@ export async function POST(req: Request) {
     return jsonError(400, "OTP expired", "OTP_EXPIRED");
   }
 
+  const autoLoginToken = crypto.randomBytes(32).toString("hex");
+  const autoLoginExpires = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+
   const [user] = await prisma.$transaction([
     prisma.user.update({
       where: { email },
       data: { emailVerified: new Date() },
-      select: { email: true, firstName: true },
+      select: { id: true, email: true, firstName: true, role: true },
     }),
     prisma.verificationToken.delete({
       where: { token: otp },
+    }),
+    prisma.verificationToken.create({
+      data: {
+        identifier: email,
+        token: autoLoginToken,
+        expires: autoLoginExpires,
+      },
     }),
   ]);
 
@@ -54,5 +65,10 @@ export async function POST(req: Request) {
     console.error("Failed to send verification success email", { email, error });
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({
+    ok: true,
+    autoLoginToken,
+    email: user.email,
+    role: user.role,
+  });
 }

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Card } from '@/components/portal/Card';
 import { StatusBadge } from '@/components/portal/StatusBadge';
 import { Button } from '@/components/portal/Button';
-import { FileStack, Clock, TrendingUp, Users, ArrowUpRight, Bell } from 'lucide-react';
+import { FileStack, Clock, TrendingUp, Users, ArrowUpRight, Bell, Globe } from 'lucide-react';
 import Link from 'next/link';
 import { Table, TableRow, TableCell } from '@/components/portal/Table';
 
@@ -13,6 +13,8 @@ type AdminStats = {
     pendingCount: number;
     revenueThisMonth: number;
     newRegistrationsThisWeek: number;
+    totalWebVisits?: number;
+    webVisitsToday?: number;
 };
 
 type DashboardApplication = {
@@ -68,6 +70,7 @@ export default function AdminDashboard() {
         { label: 'Pending', value: statsData?.pendingCount ?? 0, icon: <Clock className="w-5 h-5 text-[#D4A857]" />, bg: 'bg-[#D4A857]/10' },
         { label: 'Revenue (This Month)', value: `€${Number(statsData?.revenueThisMonth ?? 0).toLocaleString()}`, icon: <TrendingUp className="w-5 h-5 text-[#2E8B57]" />, bg: 'bg-[#2E8B57]/10' },
         { label: 'New Registrations (7d)', value: statsData?.newRegistrationsThisWeek ?? 0, icon: <Users className="w-5 h-5 text-[#C6A96A]" />, bg: 'bg-[#C6A96A]/10' },
+        { label: 'Web Visits Today', value: (statsData?.webVisitsToday ?? 0).toLocaleString(), icon: <Globe className="w-5 h-5 text-blue-600" />, bg: 'bg-blue-50', href: '/portal/admin/analytics', badge: 'Analytics' },
     ];
 
     return (
@@ -93,21 +96,32 @@ export default function AdminDashboard() {
                 )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                {stats.map((stat, idx) => (
-                    <Card key={idx} className="p-6 border-0 shadow-sm ring-1 ring-gray-200/50 hover:shadow-md transition-all group cursor-default">
-                        <div className="flex items-center justify-between mb-4">
-                            <div className={`w-12 h-12 rounded-xl ${stat.bg} flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                                {stat.icon}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6">
+                {stats.map((stat, idx) => {
+                    const cardContent = (
+                        <Card key={idx} className={`p-6 border-0 shadow-sm ring-1 ring-gray-200/50 hover:shadow-md transition-all group ${stat.href ? 'cursor-pointer hover:ring-blue-300' : 'cursor-default'}`}>
+                            <div className="flex items-center justify-between mb-4">
+                                <div className={`w-12 h-12 rounded-xl ${stat.bg} flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                                    {stat.icon}
+                                </div>
+                                <span className={`text-[11px] font-bold flex items-center px-2 py-0.5 rounded-md border uppercase tracking-widest shadow-sm ${
+                                    stat.badge ? 'text-blue-700 bg-blue-50 border-blue-200' : 'text-[#2E8B57] bg-[#2E8B57]/10 border-[#2E8B57]/20'
+                                }`}>
+                                    <ArrowUpRight className="w-3 h-3 mr-0.5" /> {stat.badge || '8%'}
+                                </span>
                             </div>
-                            <span className="text-[#2E8B57] text-[11px] font-bold flex items-center bg-[#2E8B57]/10 px-2 py-0.5 rounded-md border border-[#2E8B57]/20 uppercase tracking-widest shadow-sm">
-                                <ArrowUpRight className="w-3 h-3 mr-0.5" /> 8%
-                            </span>
-                        </div>
-                        <h3 className="text-3xl font-black text-gray-900 mb-1 tracking-tight">{stat.value}</h3>
-                        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mt-1">{stat.label}</p>
-                    </Card>
-                ))}
+                            <h3 className="text-3xl font-black text-gray-900 mb-1 tracking-tight">{stat.value}</h3>
+                            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mt-1">{stat.label}</p>
+                        </Card>
+                    );
+                    return stat.href ? (
+                        <Link key={idx} href={stat.href} className="block">
+                            {cardContent}
+                        </Link>
+                    ) : (
+                        cardContent
+                    );
+                })}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

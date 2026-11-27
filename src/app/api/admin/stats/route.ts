@@ -13,6 +13,8 @@ export async function GET() {
   const startOfWeek = new Date(now);
   startOfWeek.setDate(now.getDate() - 7);
 
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+
   const [
     totalApplications,
     pendingCount,
@@ -20,6 +22,8 @@ export async function GET() {
     rejectedThisMonth,
     revenueAgg,
     newRegistrationsThisWeek,
+    totalWebVisits,
+    webVisitsToday,
   ] = await Promise.all([
     prisma.application.count(),
     prisma.application.count({ where: { status: "PENDING" } }),
@@ -30,6 +34,8 @@ export async function GET() {
       _sum: { amount: true },
     }),
     prisma.user.count({ where: { createdAt: { gte: startOfWeek } } }),
+    prisma.webVisit.count().catch(() => 0),
+    prisma.webVisit.count({ where: { createdAt: { gte: todayMidnight } } }).catch(() => 0),
   ]);
 
   return NextResponse.json({
@@ -39,6 +45,8 @@ export async function GET() {
     rejectedThisMonth,
     revenueThisMonth: revenueAgg._sum.amount?.toString() ?? "0",
     newRegistrationsThisWeek,
+    totalWebVisits,
+    webVisitsToday,
   });
 }
 

@@ -55,6 +55,7 @@ model User {
   firstName     String
   lastName      String
   phone         String?
+  avatar        String?   @db.Text
   role          UserRole  @default(APPLICANT)
   suspended     Boolean   @default(false)
   createdAt     DateTime  @default(now())
@@ -304,4 +305,27 @@ model BulkEmailLog {
   sentByEmail    String?
   createdAt      DateTime @default(now())
 }
+
+model WebVisit {
+  id          String   @id @default(cuid())
+  path        String   // URL pathname (e.g. "/", "/portal/login", "/services/georgia-visa")
+  referrer    String?  // Traffic source (e.g. "Google", "Direct", external site)
+  visitorId   String?  // Anonymous visitor ID from localStorage
+  ip          String?  // Masked IP address
+  country     String?  // e.g. "Georgia", "India", "Belarus", "United Kingdom"
+  countryCode String?  // e.g. "GE", "IN", "BY", "GB"
+  city        String?  // e.g. "Tbilisi", "New Delhi", "Minsk", "London"
+  region      String?  // e.g. "Tbilisi", "Delhi", "Minsk Region"
+  device      String?  // "Desktop", "Mobile", "Tablet"
+  browser     String?  // "Chrome", "Safari", "Edge", "Firefox", etc.
+  os          String?  // "Windows", "macOS", "iOS", "Android", "Linux"
+  duration    Int?     // session duration in seconds (optional)
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([countryCode])
+  @@index([path])
+  @@index([visitorId, createdAt])
+}
+
 

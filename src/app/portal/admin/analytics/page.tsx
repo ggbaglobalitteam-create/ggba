@@ -1,0 +1,456 @@
+"use client";
+
+import React, { useEffect, useState, useCallback } from "react";
+import { Card } from "@/components/portal/Card";
+import { Button } from "@/components/portal/Button";
+import { Table, TableRow, TableCell } from "@/components/portal/Table";
+import {
+  Globe,
+  Users,
+  Eye,
+  Clock,
+  Laptop,
+  Smartphone,
+  Tablet,
+  Compass,
+  ArrowUpRight,
+  RefreshCw,
+  ExternalLink,
+} from "lucide-react";
+import Link from "next/link";
+
+type CountryStat = {
+  name: string;
+  code: string;
+  flag: string;
+  count: number;
+  percentage: number;
+};
+
+type CityStat = {
+  city: string;
+  country: string;
+  code: string;
+  flag: string;
+  count: number;
+  percentage: number;
+};
+
+type PageStat = {
+  path: string;
+  count: number;
+  percentage: number;
+};
+
+type DeviceStat = {
+  name: string;
+  count: number;
+  percentage: number;
+};
+
+type Visit = {
+  id: string;
+  path: string;
+  referrer: string | null;
+  ip: string;
+  country: string;
+  countryCode: string;
+  flag: string;
+  city: string | null;
+  region: string | null;
+  device: string;
+  browser: string;
+  os: string;
+  createdAt: string;
+};
+
+type AnalyticsData = {
+  summary: {
+    totalVisits: number;
+    uniqueVisitors: number;
+    todayVisits: number;
+    topCountry: string;
+    topCountryFlag: string;
+  };
+  countries: CountryStat[];
+  cities: CityStat[];
+  topPages: PageStat[];
+  deviceStats: DeviceStat[];
+  browserStats: DeviceStat[];
+  recentVisits: Visit[];
+  period: string;
+};
+
+export default function AdminAnalyticsPage() {
+  const [period, setPeriod] = useState<"today" | "7d" | "30d" | "all">("30d");
+  const [data, setData] = useState<AnalyticsData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchAnalytics = useCallback(async (selectedPeriod: string) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/admin/analytics?period=${selectedPeriod}`);
+      if (res.ok) {
+        const json = await res.json();
+        setData(json);
+      }
+    } catch (err) {
+      console.error("Error loading analytics:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAnalytics(period);
+  }, [period, fetchAnalytics]);
+
+  const formatTimeAgo = (dateStr: string) => {
+    const diffSec = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+    if (diffSec < 60) return "Just now";
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+    return new Date(dateStr).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  };
+
+  return (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div className="flex items-center space-x-2">
+            <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Web Analytics & Visits</h1>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-pulse" /> Live Tracking
+            </span>
+          </div>
+          <p className="text-gray-500 text-sm mt-1 font-medium">
+            Real-time web visitor counts, geo-location demographics, and traffic sources.
+          </p>
+        </div>
+
+        {/* Period Filter Buttons */}
+        <div className="flex items-center space-x-2 bg-gray-100 p-1 rounded-xl self-start sm:self-auto border border-gray-200/60">
+          {(
+            [
+              { id: "today", label: "Today" },
+              { id: "7d", label: "7 Days" },
+              { id: "30d", label: "30 Days" },
+              { id: "all", label: "All Time" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setPeriod(tab.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                period === tab.id
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-200/50"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => fetchAnalytics(period)}
+            disabled={loading}
+            className="p-1.5 h-auto text-gray-500 hover:text-gray-900"
+            title="Refresh statistics"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          </Button>
+        </div>
+      </div>
+
+      {/* Top 4 KPI Metrics */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <Card className="p-6 border-0 shadow-sm ring-1 ring-gray-200/50 hover:shadow-md transition-all">
+          <div className="flex items-center justify-between mb-3">
+            <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center">
+              <Eye className="w-5 h-5 text-blue-600" />
+            </div>
+            <span className="text-blue-600 text-[11px] font-bold bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100 uppercase tracking-widest">
+              Total Hits
+            </span>
+          </div>
+          <h3 className="text-3xl font-black text-gray-900 tracking-tight">
+            {data?.summary.totalVisits.toLocaleString() ?? (loading ? "..." : 0)}
+          </h3>
+          <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mt-1">
+            Total Page Views
+          </p>
+        </Card>
+
+        <Card className="p-6 border-0 shadow-sm ring-1 ring-gray-200/50 hover:shadow-md transition-all">
+          <div className="flex items-center justify-between mb-3">
+            <div className="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center">
+              <Users className="w-5 h-5 text-purple-600" />
+            </div>
+            <span className="text-purple-600 text-[11px] font-bold bg-purple-50 px-2 py-0.5 rounded-md border border-purple-100 uppercase tracking-widest">
+              Unique
+            </span>
+          </div>
+          <h3 className="text-3xl font-black text-gray-900 tracking-tight">
+            {data?.summary.uniqueVisitors.toLocaleString() ?? (loading ? "..." : 0)}
+          </h3>
+          <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mt-1">
+            Distinct Visitors
+          </p>
+        </Card>
+
+        <Card className="p-6 border-0 shadow-sm ring-1 ring-gray-200/50 hover:shadow-md transition-all">
+          <div className="flex items-center justify-between mb-3">
+            <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center">
+              <Clock className="w-5 h-5 text-emerald-600" />
+            </div>
+            <span className="text-emerald-600 text-[11px] font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100 uppercase tracking-widest">
+              Today
+            </span>
+          </div>
+          <h3 className="text-3xl font-black text-gray-900 tracking-tight">
+            {data?.summary.todayVisits.toLocaleString() ?? (loading ? "..." : 0)}
+          </h3>
+          <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mt-1">
+            Visits Today
+          </p>
+        </Card>
+
+        <Card className="p-6 border-0 shadow-sm ring-1 ring-gray-200/50 hover:shadow-md transition-all">
+          <div className="flex items-center justify-between mb-3">
+            <div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center text-xl">
+              {data?.summary.topCountryFlag || "🌐"}
+            </div>
+            <span className="text-amber-700 text-[11px] font-bold bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60 uppercase tracking-widest">
+              Top Location
+            </span>
+          </div>
+          <h3 className="text-2xl font-black text-gray-900 tracking-tight truncate">
+            {data?.summary.topCountry || (loading ? "..." : "None yet")}
+          </h3>
+          <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mt-1">
+            Leading Traffic Origin
+          </p>
+        </Card>
+      </div>
+
+      {/* Grid: Locations & Top Visited Pages */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Geographic Distribution (Countries) */}
+        <Card className="p-0 border-0 ring-1 ring-gray-200 shadow-sm overflow-hidden flex flex-col">
+          <div className="p-5 border-b border-gray-100 flex items-center justify-between bg-white">
+            <div className="flex items-center space-x-2">
+              <Globe className="w-5 h-5 text-[#C6A96A]" />
+              <h2 className="text-base font-bold text-gray-900 tracking-tight">
+                Top Visitor Locations
+              </h2>
+            </div>
+            <span className="text-xs text-gray-400 font-semibold">By Country</span>
+          </div>
+          <div className="p-4 flex-1">
+            {data?.countries && data.countries.length > 0 ? (
+              <div className="space-y-3">
+                {data.countries.map((c, idx) => (
+                  <div key={idx} className="space-y-1">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="font-semibold text-gray-800 flex items-center space-x-2">
+                        <span className="text-lg">{c.flag}</span>
+                        <span>{c.name}</span>
+                        <span className="text-[11px] text-gray-400 font-mono">({c.code})</span>
+                      </span>
+                      <span className="text-xs font-bold text-gray-600">
+                        {c.count.toLocaleString()} visits ({c.percentage}%)
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                      <div
+                        className="bg-gradient-to-r from-[#C6A96A] to-[#0F1B2D] h-2 rounded-full transition-all duration-500"
+                        style={{ width: `${Math.max(c.percentage, 4)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-12 text-center text-gray-400 text-sm">
+                No country visit data recorded in this period yet.
+              </div>
+            )}
+          </div>
+        </Card>
+
+        {/* Top Visited Pages */}
+        <Card className="p-0 border-0 ring-1 ring-gray-200 shadow-sm overflow-hidden flex flex-col">
+          <div className="p-5 border-b border-gray-100 flex items-center justify-between bg-white">
+            <div className="flex items-center space-x-2">
+              <Compass className="w-5 h-5 text-blue-600" />
+              <h2 className="text-base font-bold text-gray-900 tracking-tight">
+                Most Visited Pages
+              </h2>
+            </div>
+            <span className="text-xs text-gray-400 font-semibold">URL Distribution</span>
+          </div>
+          <div className="p-4 flex-1">
+            {data?.topPages && data.topPages.length > 0 ? (
+              <div className="space-y-3">
+                {data.topPages.map((page, idx) => (
+                  <div key={idx} className="space-y-1">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="font-mono text-xs font-bold text-gray-800 truncate max-w-[280px]">
+                        {page.path}
+                      </span>
+                      <span className="text-xs font-bold text-gray-600">
+                        {page.count.toLocaleString()} ({page.percentage}%)
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                      <div
+                        className="bg-blue-600 h-2 rounded-full transition-all duration-500"
+                        style={{ width: `${Math.max(page.percentage, 4)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-12 text-center text-gray-400 text-sm">
+                No page views recorded in this period yet.
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      {/* Grid: Device Distribution & Top Cities */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Devices & Browsers */}
+        <Card className="p-5 border-0 ring-1 ring-gray-200 shadow-sm space-y-4">
+          <h2 className="text-base font-bold text-gray-900 tracking-tight">Device & Platform</h2>
+          <div className="grid grid-cols-3 gap-3">
+            {data?.deviceStats.map((d, idx) => {
+              const icon =
+                d.name === "Mobile" ? (
+                  <Smartphone className="w-5 h-5 text-amber-600" />
+                ) : d.name === "Tablet" ? (
+                  <Tablet className="w-5 h-5 text-purple-600" />
+                ) : (
+                  <Laptop className="w-5 h-5 text-blue-600" />
+                );
+              return (
+                <div key={idx} className="p-3 bg-gray-50 rounded-xl border border-gray-100 text-center">
+                  <div className="flex justify-center mb-1">{icon}</div>
+                  <div className="text-lg font-black text-gray-900">{d.percentage}%</div>
+                  <div className="text-[11px] font-bold text-gray-500 uppercase">{d.name}</div>
+                  <div className="text-[10px] text-gray-400 mt-0.5">{d.count} hits</div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="pt-2 border-t border-gray-100">
+            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-2">
+              Top Browsers
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {data?.browserStats.map((b, idx) => (
+                <span
+                  key={idx}
+                  className="px-2.5 py-1 bg-white border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 shadow-sm"
+                >
+                  {b.name}: <strong className="text-gray-900">{b.count}</strong> ({b.percentage}%)
+                </span>
+              ))}
+            </div>
+          </div>
+        </Card>
+
+        {/* Top Cities */}
+        <Card className="p-5 border-0 ring-1 ring-gray-200 shadow-sm">
+          <h2 className="text-base font-bold text-gray-900 tracking-tight mb-3">Top Cities</h2>
+          {data?.cities && data.cities.length > 0 ? (
+            <div className="divide-y divide-gray-100">
+              {data.cities.slice(0, 6).map((city, idx) => (
+                <div key={idx} className="py-2.5 flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-base">{city.flag}</span>
+                    <span className="text-sm font-bold text-gray-900">{city.city}</span>
+                    <span className="text-xs text-gray-400 font-medium">{city.country}</span>
+                  </div>
+                  <span className="text-xs font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md">
+                    {city.count} visits
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="py-8 text-center text-gray-400 text-sm">
+              City breakdown will appear as edge geo-headers populate.
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {/* Live Stream: Recent 25 Visits */}
+      <Card className="p-0 border-0 ring-1 ring-gray-200 shadow-sm overflow-hidden">
+        <div className="p-5 border-b border-gray-100 flex items-center justify-between bg-white">
+          <div>
+            <h2 className="text-lg font-bold text-gray-900 tracking-tight">Recent Visitors Stream</h2>
+            <p className="text-xs text-gray-500 font-medium">Last 25 visits recorded across the platform</p>
+          </div>
+          <span className="text-xs text-gray-400 font-semibold">Live Feed</span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <Table columns={["Timestamp", "Location", "Page Path", "Device / OS", "Browser", "IP (Masked)"]} className="border-0 shadow-none rounded-none w-full">
+            {data?.recentVisits && data.recentVisits.length > 0 ? (
+              data.recentVisits.map((visit) => (
+                <TableRow key={visit.id} className="hover:bg-gray-50/80 transition-colors">
+                  <TableCell className="text-xs font-medium text-gray-500 whitespace-nowrap">
+                    {formatTimeAgo(visit.createdAt)}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center space-x-2">
+                      <span className="text-base">{visit.flag}</span>
+                      <div>
+                        <div className="font-bold text-gray-900 text-xs">
+                          {visit.city ? `${visit.city}, ` : ""}{visit.country}
+                        </div>
+                        <div className="text-[10px] text-gray-400 font-mono">{visit.countryCode}</div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="font-mono text-xs font-bold text-blue-600 truncate max-w-[200px]" title={visit.path}>
+                      {visit.path}
+                    </div>
+                    {visit.referrer && (
+                      <div className="text-[10px] text-gray-400 truncate max-w-[200px]" title={visit.referrer}>
+                        Ref: {visit.referrer}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-xs text-gray-700 font-semibold">
+                    {visit.device} • {visit.os}
+                  </TableCell>
+                  <TableCell className="text-xs text-gray-600 font-medium">
+                    {visit.browser}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-gray-500">
+                    {visit.ip}
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center py-8 text-gray-400 text-sm">
+                  No visits recorded yet.
+                </TableCell>
+              </TableRow>
+            )}
+          </Table>
+        </div>
+      </Card>
+    </div>
+  );
+}
