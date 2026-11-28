@@ -353,6 +353,25 @@ model MarketingAsset {
   @@index([category, isPublished])
 }
 
+// Admin-managed deterministic answers for the public and portal assistants.
+model FaqItem {
+  id          String   @id @default(cuid())
+  question    String
+  answer      String   @db.Text
+  keywords    String[] @default([])
+  links       Json     @default("[]")
+  audience    String   @default("PUBLIC") // PUBLIC | APPLICANT | AGENT | ADMIN
+  category    String   @default("GENERAL")
+  isPublished Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([question, audience])
+  @@index([audience, isPublished, sortOrder])
+}
+
 model BulkEmailLog {
   id             String   @id @default(cuid())
   subject        String

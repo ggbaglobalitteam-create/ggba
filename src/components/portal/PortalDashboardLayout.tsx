@@ -7,6 +7,7 @@ import { Menu, X, LogOut, Bell } from 'lucide-react';
 import { useRole } from '@/context/RoleContext';
 import { useSession } from 'next-auth/react';
 import RegistrationNotice from '@/components/layout/RegistrationNotice';
+import PortalAiAssistant from '@/components/ai/PortalAiAssistant';
 
 export interface NavItem {
     title: string;
@@ -103,6 +104,7 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
 
     return (
         <div className="h-screen bg-[#F6F8FB] flex overflow-hidden">
+            <PortalAiAssistant />
             {/* Mobile Sidebar Overlay */}
             {sidebarOpen && (
                 <div

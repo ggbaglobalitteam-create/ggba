@@ -7,6 +7,7 @@ import {
   FileBarChart,
   FileStack,
   FileText,
+  HelpCircle,
   LayoutDashboard,
   Mail,
   Megaphone,
@@ -59,6 +60,7 @@ export const adminNavigation: NavItem[] = [
   { title: "Tutorials", href: "/portal/tutorials", icon: <PlayCircle /> },
   { title: "Email Broadcast", href: "/portal/admin/emails", icon: <Mail /> },
   { title: "Form Configs", href: "/portal/admin/form-configs", icon: <SlidersHorizontal /> },
+  { title: "Assistant Q&A", href: "/portal/admin/faq", icon: <HelpCircle /> },
   { title: "My Profile", href: "/portal/admin/profile", icon: <User /> },
 ];
 

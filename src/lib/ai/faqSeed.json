@@ -1,0 +1,358 @@
+[
+  {
+    "id": "services",
+    "question": "What services does GGBA Global offer?",
+    "answer": "GGBA Global supports international visa applications, study abroad placement (including MBBS/MD programs), business and investment services, and relocation advisory. Each service is handled by a case team from the application centre.",
+    "keywords": ["services", "offer", "help", "company", "ggba", "global", "consultancy"],
+    "links": [{ "label": "About GGBA Global", "href": "/pages/about-ggba-global" }],
+    "audience": "PUBLIC",
+    "category": "COMPANY",
+    "sortOrder": 1
+  },
+  {
+    "id": "destinations",
+    "question": "Which destinations do you support?",
+    "answer": "Our visa desks cover Georgia and Belarus for student, tourist, business, work, medical, transit and family purposes. Availability and requirements are shown in the application gateway when you start a file.",
+    "keywords": ["destinations", "countries", "georgia", "belarus", "where", "support"],
+    "links": [{ "label": "Start an application", "href": "/portal/register?role=applicant" }],
+    "audience": "PUBLIC",
+    "category": "VISA",
+    "sortOrder": 2
+  },
+  {
+    "id": "visa-types",
+    "question": "Which visa types can I apply for?",
+    "answer": "Student, tourist/visitor, business, work, medical, transit and family reunion categories are available for the destinations we operate in. Choose the category in the application gateway to see its checklist and fees.",
+    "keywords": ["visa", "types", "student", "tourist", "business", "work", "category", "apply"],
+    "links": [{ "label": "Start an application", "href": "/portal/register?role=applicant" }],
+    "audience": "PUBLIC",
+    "category": "VISA",
+    "sortOrder": 3
+  },
+  {
+    "id": "georgia-student",
+    "question": "How do I apply for a Georgia student visa?",
+    "answer": "Register as an applicant, choose Georgia and the student purpose in the gateway, complete every form step, then upload the required academic and identity documents. Our team reviews the file and contacts you if anything is missing.",
+    "keywords": ["georgia", "student", "visa", "study", "apply", "university"],
+    "links": [
+      { "label": "Register", "href": "/portal/register?role=applicant" },
+      { "label": "Georgia services", "href": "/pages/s-b-georgia-llc" }
+    ],
+    "audience": "PUBLIC",
+    "category": "VISA",
+    "sortOrder": 4
+  },
+  {
+    "id": "mbbs",
+    "question": "Do you help with MBBS or MD admission abroad?",
+    "answer": "Yes. We advise on university selection, eligibility, documentation and the student visa for medical programs. Start from the MBBS/MD information page and speak to a counsellor about your profile.",
+    "keywords": ["mbbs", "md", "medical", "admission", "university", "study", "abroad"],
+    "links": [{ "label": "MBBS/MD programs", "href": "/pages/mbbs-md" }],
+    "audience": "PUBLIC",
+    "category": "STUDY",
+    "sortOrder": 5
+  },
+  {
+    "id": "belarus",
+    "question": "What services are available for Belarus?",
+    "answer": "Our Belarus desk covers company formation, business support, visas and related relocation services. Visit the Belarus page to see the current offering and request a consultation.",
+    "keywords": ["belarus", "company", "business", "relocation", "visa"],
+    "links": [{ "label": "Belarus services", "href": "/pages/llc-ggba-global" }],
+    "audience": "PUBLIC",
+    "category": "COMPANY",
+    "sortOrder": 6
+  },
+  {
+    "id": "documents",
+    "question": "Which documents do I need to upload?",
+    "answer": "Each visa category lists its required documents in the form and on the upload page. Typical items are a passport copy, a photograph, proof of funds and academic records. Only PDF, JPG or PNG files up to 5 MB are accepted.",
+    "keywords": ["documents", "upload", "required", "passport", "photo", "scan", "pdf"],
+    "links": [{ "label": "Upload documents", "href": "/portal/applicant/upload-documents" }],
+    "audience": "PUBLIC",
+    "category": "DOCUMENTS",
+    "sortOrder": 7
+  },
+  {
+    "id": "processing-time",
+    "question": "How long does visa processing take?",
+    "answer": "Processing time depends on the destination, the visa category and how quickly documents are supplied. Your case team gives an estimate once the application and documents are complete; incomplete files are not submitted to the embassy.",
+    "keywords": ["long", "processing", "time", "days", "weeks", "duration", "take"],
+    "links": [],
+    "audience": "PUBLIC",
+    "category": "VISA",
+    "sortOrder": 8
+  },
+  {
+    "id": "fees",
+    "question": "How much does an application cost?",
+    "answer": "Fees depend on the destination, visa category and services selected. The exact breakdown in EUR is shown in the application gateway and again on the payment page before you pay.",
+    "keywords": ["cost", "fee", "fees", "price", "pricing", "charges", "much"],
+    "links": [{ "label": "Payment", "href": "/portal/applicant/payment" }],
+    "audience": "PUBLIC",
+    "category": "PAYMENT",
+    "sortOrder": 9
+  },
+  {
+    "id": "refund",
+    "question": "Can I get a refund?",
+    "answer": "Government and embassy fees are non-refundable once filed. Service fees are assessed case by case; contact support with your application reference so the team can review the request.",
+    "keywords": ["refund", "cancel", "money", "back", "cancellation"],
+    "links": [{ "label": "Contact support", "href": "/pages/contact" }],
+    "audience": "PUBLIC",
+    "category": "PAYMENT",
+    "sortOrder": 10
+  },
+  {
+    "id": "appointment",
+    "question": "How do I book an embassy or biometric appointment?",
+    "answer": "Open Book Appointment in the portal, pick an available slot and confirm. You will receive a confirmation with the date, time and what to bring. Slots are limited and shown in real time.",
+    "keywords": ["appointment", "slot", "booking", "biometric", "embassy", "date"],
+    "links": [{ "label": "Book appointment", "href": "/portal/applicant/booking" }],
+    "audience": "PUBLIC",
+    "category": "PORTAL",
+    "sortOrder": 11
+  },
+  {
+    "id": "portal-account",
+    "question": "How do I create a portal account?",
+    "answer": "Choose Register in the top navigation, select Applicant or Agent, complete the form and verify the six-digit code sent to your email. You can then sign in from the portal login page.",
+    "keywords": ["account", "register", "sign", "up", "create", "login", "password"],
+    "links": [{ "label": "Register", "href": "/portal/register?role=applicant" }],
+    "audience": "PUBLIC",
+    "category": "PORTAL",
+    "sortOrder": 12
+  },
+  {
+    "id": "otp-not-arriving",
+    "question": "My verification code has not arrived",
+    "answer": "Check the spam folder first, then use Resend code on the verification screen. Codes expire after 10 minutes. If nothing arrives after two attempts, contact support with the email address you registered with.",
+    "keywords": ["otp", "code", "verification", "arrive", "email", "resend", "expired"],
+    "links": [{ "label": "Contact support", "href": "/pages/contact" }],
+    "audience": "PUBLIC",
+    "category": "PORTAL",
+    "sortOrder": 13
+  },
+  {
+    "id": "forgot-password",
+    "question": "I forgot my password. How do I reset it?",
+    "answer": "Use Forgot password on the portal login page. A reset link is emailed to the address on your account; the link expires for security, so request a new one if needed.",
+    "keywords": ["forgot", "password", "reset", "login", "locked"],
+    "links": [{ "label": "Portal login", "href": "/portal/login" }],
+    "audience": "PUBLIC",
+    "category": "PORTAL",
+    "sortOrder": 14
+  },
+  {
+    "id": "tutorials",
+    "question": "Are there portal tutorial videos?",
+    "answer": "Yes. Short walkthroughs cover registration, applications, document uploads and portal navigation. Open Tutorials from the portal sidebar at any time.",
+    "keywords": ["tutorial", "video", "guide", "walkthrough", "help"],
+    "links": [{ "label": "Tutorials", "href": "/portal/tutorials" }],
+    "audience": "PUBLIC",
+    "category": "PORTAL",
+    "sortOrder": 15
+  },
+  {
+    "id": "visa-rejection",
+    "question": "What happens if my visa is rejected?",
+    "answer": "The decision belongs to the embassy. Our team reviews the refusal with you, explains the likely reason and advises on a re-application or an appeal where the destination allows it. Embassy fees are not refunded.",
+    "keywords": ["rejection", "rejected", "refused", "denied", "appeal", "visa"],
+    "links": [],
+    "audience": "PUBLIC",
+    "category": "VISA",
+    "sortOrder": 16
+  },
+  {
+    "id": "schengen",
+    "question": "Do you assist with Schengen visas?",
+    "answer": "Schengen tourist and business applications are supported for several destinations. Availability and document requirements are shown in the application gateway once you choose your destination.",
+    "keywords": ["schengen", "europe", "tourist", "business", "visa"],
+    "links": [],
+    "audience": "PUBLIC",
+    "category": "VISA",
+    "sortOrder": 17
+  },
+  {
+    "id": "offices",
+    "question": "Where are your offices?",
+    "answer": "GGBA Global operates from Tbilisi (Georgia) and Minsk (Belarus) with a support team in Kolkata. Office addresses and opening hours are listed on the contact page.",
+    "keywords": ["office", "location", "address", "tbilisi", "minsk", "kolkata", "where"],
+    "links": [{ "label": "Contact us", "href": "/pages/contact" }],
+    "audience": "PUBLIC",
+    "category": "COMPANY",
+    "sortOrder": 18
+  },
+  {
+    "id": "contact",
+    "question": "How do I contact GGBA Global?",
+    "answer": "Use the contact form for a written reply, or the phone and office details on the contact page. Include your application reference if you already have one so the team can find your file quickly.",
+    "keywords": ["contact", "support", "phone", "email", "office", "speak", "help"],
+    "links": [{ "label": "Contact us", "href": "/pages/contact" }],
+    "audience": "PUBLIC",
+    "category": "COMPANY",
+    "sortOrder": 19
+  },
+  {
+    "id": "track-status",
+    "question": "How can I track my application?",
+    "answer": "Sign in to the portal and open Status from the sidebar. The timeline shows the current stage, and Messages shows anything your case team has asked for.",
+    "keywords": ["track", "status", "application", "progress", "where", "timeline"],
+    "links": [{ "label": "Application status", "href": "/portal/applicant/status" }],
+    "audience": "APPLICANT",
+    "category": "APPLICATION",
+    "sortOrder": 1
+  },
+  {
+    "id": "requires-info",
+    "question": "What does REQUIRES_INFO mean on my application?",
+    "answer": "Your case team needs more information before the file can move forward. Open Messages to read the exact request, then reply or upload the requested document from the upload page.",
+    "keywords": ["requires info", "requires_info", "pending", "blocked", "what next", "case team"],
+    "links": [
+      { "label": "Messages", "href": "/portal/applicant/messages" },
+      { "label": "Upload documents", "href": "/portal/applicant/upload-documents" }
+    ],
+    "audience": "APPLICANT",
+    "category": "APPLICATION",
+    "sortOrder": 2
+  },
+  {
+    "id": "missing-documents",
+    "question": "Which of my documents are still missing?",
+    "answer": "Open Upload Documents to see the checklist for your destination and category. Files marked pending or rejected still need action; upload a clear replacement for any rejected file.",
+    "keywords": ["missing", "outstanding", "documents", "checklist", "rejected", "pending"],
+    "links": [{ "label": "Upload documents", "href": "/portal/applicant/upload-documents" }],
+    "audience": "APPLICANT",
+    "category": "DOCUMENTS",
+    "sortOrder": 3
+  },
+  {
+    "id": "document-rejected",
+    "question": "My document was rejected — what should I do?",
+    "answer": "Open the upload page, read the verification note next to the document and upload a clearer replacement. Remove the old file first if the page does not let you replace it, then re-upload and check that all corners and text are visible.",
+    "keywords": ["rejected", "document", "replace", "reupload", "note", "blurry"],
+    "links": [{ "label": "Upload documents", "href": "/portal/applicant/upload-documents" }],
+    "audience": "APPLICANT",
+    "category": "DOCUMENTS",
+    "sortOrder": 4
+  },
+  {
+    "id": "payment-status",
+    "question": "How do I check my payment status?",
+    "answer": "Open Payment in the portal to see the services you selected, the total in EUR and the current payment state. If a card payment fails, retry from the same page; contact support if the amount was debited but not recorded.",
+    "keywords": ["payment", "paid", "status", "receipt", "failed", "card", "transfer"],
+    "links": [{ "label": "Payment", "href": "/portal/applicant/payment" }],
+    "audience": "APPLICANT",
+    "category": "PAYMENT",
+    "sortOrder": 5
+  },
+  {
+    "id": "application-edit",
+    "question": "Can I change my application after submitting it?",
+    "answer": "Once a file is submitted, changes are handled through your case team so the embassy receives consistent information. Send a message from the portal with the correction you need.",
+    "keywords": ["change", "edit", "submitted", "modify", "update", "application"],
+    "links": [{ "label": "Messages", "href": "/portal/applicant/messages" }],
+    "audience": "APPLICANT",
+    "category": "APPLICATION",
+    "sortOrder": 6
+  },
+  {
+    "id": "agent-registration",
+    "question": "How does an agency become a GGBA partner?",
+    "answer": "Register as an Agent, complete the company profile and upload the business registration, tax and identity documents. Once our team verifies them, the partner account is activated with access to applicant management and the marketing vault.",
+    "keywords": ["agent", "agency", "partner", "become", "registration", "kyc", "verify"],
+    "links": [{ "label": "Agent registration", "href": "/portal/register?role=agent" }],
+    "audience": "AGENT",
+    "category": "AGENT",
+    "sortOrder": 1
+  },
+  {
+    "id": "agent-documents",
+    "question": "Which documents does a partner agency need?",
+    "answer": "Three documents: business registration, tax registration (PAN) and the director's identity document. Upload them from the agent portal; each one is reviewed individually and can be replaced if rejected.",
+    "keywords": ["agent", "documents", "business", "registration", "tax", "pan", "identity", "director"],
+    "links": [{ "label": "Upload agent documents", "href": "/portal/agent/upload-documents/self" }],
+    "audience": "AGENT",
+    "category": "DOCUMENTS",
+    "sortOrder": 2
+  },
+  {
+    "id": "agent-applicants",
+    "question": "Where do I see my applicants and what needs action?",
+    "answer": "Open My Applicants in the agent portal. Each row shows the application status; entries marked REQUIRES_INFO or with rejected documents need your attention before the case team can proceed.",
+    "keywords": ["applicants", "dashboard", "status", "pending", "action", "agent"],
+    "links": [{ "label": "My applicants", "href": "/portal/agent/applicants" }],
+    "audience": "AGENT",
+    "category": "AGENT",
+    "sortOrder": 3
+  },
+  {
+    "id": "agent-marketing",
+    "question": "Where do I find marketing material?",
+    "answer": "The Marketing section in the agent portal contains brochures, flyers and social assets published by the admin team. Open it to preview or download a file to share with your clients.",
+    "keywords": ["marketing", "brochure", "flyer", "asset", "download", "agent"],
+    "links": [{ "label": "Marketing", "href": "/portal/agent/marketing" }],
+    "audience": "AGENT",
+    "category": "AGENT",
+    "sortOrder": 4
+  },
+  {
+    "id": "agent-tiers",
+    "question": "How do agent tiers work?",
+    "answer": "Tiers are calculated from submitted and approved applications and your conversion rate. Open Rewards to see your current tier, progress to the next one and the benefits listed for each level.",
+    "keywords": ["tier", "reward", "gold", "silver", "platinum", "conversion", "agent"],
+    "links": [{ "label": "Rewards", "href": "/portal/agent/rewards" }],
+    "audience": "AGENT",
+    "category": "AGENT",
+    "sortOrder": 5
+  },
+  {
+    "id": "certificate",
+    "question": "What is the agent certificate?",
+    "answer": "It is a verifiable GGBA Global partner certificate with a public verification link. View and download it from Certificate in the agent portal; anyone can validate it from the certificate URL.",
+    "keywords": ["certificate", "partner", "verify", "download", "verification"],
+    "links": [{ "label": "Certificate", "href": "/portal/agent/certificate" }],
+    "audience": "AGENT",
+    "category": "AGENT",
+    "sortOrder": 6
+  },
+  {
+    "id": "admin-review",
+    "question": "Where do I review pending applications and documents?",
+    "answer": "Use Applications for the queue and status filters, and the user list for agent KYC state. Open a row to review the file, documents and messages before making a decision.",
+    "keywords": ["review", "pending", "applications", "documents", "kyc", "admin"],
+    "links": [{ "label": "Applications", "href": "/portal/admin/applications" }],
+    "audience": "ADMIN",
+    "category": "ADMIN",
+    "sortOrder": 1
+  },
+  {
+    "id": "admin-analytics",
+    "question": "Where are the traffic and funnel reports?",
+    "answer": "Open Web Analytics from the admin sidebar. It shows visitor locations and pages, plus the public conversion funnel and drop-off by step.",
+    "keywords": ["analytics", "traffic", "funnel", "visitors", "reports", "admin"],
+    "links": [{ "label": "Analytics", "href": "/portal/admin/analytics" }],
+    "audience": "ADMIN",
+    "category": "ADMIN",
+    "sortOrder": 2
+  },
+  {
+    "id": "admin-email",
+    "question": "How do I send a broadcast email?",
+    "answer": "Open Email Broadcast, choose the recipient group or enter addresses, select a template and send. Bulk sends are logged so you can check delivery counts afterwards.",
+    "keywords": ["email", "broadcast", "bulk", "template", "admin"],
+    "links": [{ "label": "Email broadcast", "href": "/portal/admin/emails" }],
+    "audience": "ADMIN",
+    "category": "ADMIN",
+    "sortOrder": 3
+  },
+  {
+    "id": "admin-faq",
+    "question": "How do I change the assistant's answers?",
+    "answer": "Open Assistant Q&A from the admin sidebar. Add, edit, publish or unpublish entries there; changes appear in the widget on the next load without a redeploy.",
+    "keywords": ["faq", "assistant", "answers", "questions", "manage", "admin"],
+    "links": [{ "label": "Assistant Q&A", "href": "/portal/admin/faq" }],
+    "audience": "ADMIN",
+    "category": "ADMIN",
+    "sortOrder": 4
+  }
+]
