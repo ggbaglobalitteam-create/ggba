@@ -9,6 +9,7 @@ import { Button } from "@/components/portal/Button";
 import { applicationService } from "@/lib/services/applicationService";
 import { visaConfigService } from "@/lib/services/visaConfigService";
 import { getPostPaymentRoute, resolveFlow, toAgentRoute } from "@/lib/applicationFlow";
+import TutorialPlacement from "@/components/tutorials/TutorialPlacement";
 
 type PaymentMethod = "card" | "bank";
 type ServiceId = "application-handling" | "application-fee" | "professional-services" | "consultancy-package" | "other";
@@ -191,6 +192,8 @@ export default function AgentPaymentPage() {
           </div>
         )}
       </div>
+
+      <TutorialPlacement placement="PAYMENT" max={2} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
         <div className="space-y-6">

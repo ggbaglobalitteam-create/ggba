@@ -5,6 +5,7 @@ import { Card } from '@/components/portal/Card';
 import { Check, Clock, AlertCircle } from 'lucide-react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { applicationService } from '@/lib/services/applicationService';
+import TutorialPlacement from '@/components/tutorials/TutorialPlacement';
 
 type ApplicationListItem = {
     id: string;
@@ -150,6 +151,8 @@ export default function StatusPage() {
                     </div>
                 )}
             </div>
+
+            <TutorialPlacement placement="STATUS" max={2} />
 
             <Card className="p-8 sm:p-12 border-0 shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-gray-100">
                 <div className="relative">

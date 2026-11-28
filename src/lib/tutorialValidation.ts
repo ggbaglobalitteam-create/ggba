@@ -61,10 +61,10 @@ export const tutorialCreateSchema = tutorialFields.refine(
   { message: "Enter a valid YouTube URL", path: ["youtubeUrl"] }
 );
 
-export const tutorialPatchSchema = tutorialFields.partial().refine(
-  (value) => Object.keys(value).length > 0,
-  { message: "Nothing to update" }
-);
+export const tutorialPatchSchema = tutorialFields
+  .partial()
+  .extend({ youtubeUrl: z.string().trim().max(500).optional().nullable() })
+  .refine((value) => Object.keys(value).length > 0, { message: "Nothing to update" });
 
 export type TutorialInput = z.infer<typeof tutorialFields>;
 

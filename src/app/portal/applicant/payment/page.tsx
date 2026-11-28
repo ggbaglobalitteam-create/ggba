@@ -9,6 +9,7 @@ import { visaConfigService } from '@/lib/services/visaConfigService';
 import { getPostPaymentRoute, resolveFlow } from '@/lib/applicationFlow';
 import { applicationService } from '@/lib/services/applicationService';
 import { track } from '@/lib/analytics/track';
+import TutorialPlacement from '@/components/tutorials/TutorialPlacement';
 
 type PaymentMethod = 'card' | 'bank';
 type ServiceId = 'application-handling' | 'application-fee' | 'professional-services' | 'consultancy-package' | 'other';
@@ -162,6 +163,8 @@ export default function PaymentPage() {
                 <h1 className="text-3xl font-bold text-gray-900 mb-2 tracking-tight">Payment Details</h1>
                 <p className="text-gray-500">Select one or more services and complete your payment securely.</p>
             </div>
+
+            <TutorialPlacement placement="PAYMENT" max={2} />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <div className="space-y-6 order-1 lg:order-1">

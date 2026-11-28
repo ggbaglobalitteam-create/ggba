@@ -40,7 +40,11 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     const form = await request.formData().catch(() => null);
     if (!form) return jsonError(400, "Expected a multipart form upload", "INVALID_BODY");
     const parsedForm = parseTutorialForm(form);
-    patch = parsedForm.data;
+    const parsed = tutorialPatchSchema.safeParse(parsedForm.data);
+    if (!parsed.success) {
+      return jsonError(400, parsed.error.issues[0]?.message ?? "Invalid tutorial details", "INVALID_BODY");
+    }
+    patch = parsed.data as Record<string, unknown>;
     file = parsedForm.file;
     youtubeUrl = parsedForm.youtubeUrl || undefined;
   } else {
@@ -49,7 +53,22 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if (!parsed.success) {
       return jsonError(400, parsed.error.issues[0]?.message ?? "Invalid update", "INVALID_BODY");
     }
-    patch = parsed.data;
+    // Zod defaults must not overwrite fields the admin did not send (e.g. publish toggle).
+    patch = {};
+    for (const key of [
+      "title",
+      "description",
+      "roles",
+      "placements",
+      "chapters",
+      "durationMinutes",
+      "sortOrder",
+      "isPublished",
+    ] as const) {
+      if (body && Object.prototype.hasOwnProperty.call(body, key)) {
+        patch[key] = (parsed.data as Record<string, unknown>)[key];
+      }
+    }
     const rawYoutubeUrl = (body as { youtubeUrl?: unknown } | null)?.youtubeUrl;
     youtubeUrl = typeof rawYoutubeUrl === "string" && rawYoutubeUrl.trim() ? rawYoutubeUrl.trim() : undefined;
   }

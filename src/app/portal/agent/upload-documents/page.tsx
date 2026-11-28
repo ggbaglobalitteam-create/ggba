@@ -6,6 +6,7 @@ import { Button } from '@/components/portal/Button';
 import { Search, UploadCloud, ArrowRight, User, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
+import TutorialPlacement from '@/components/tutorials/TutorialPlacement';
 
 type AgentUploadListItem = {
     id: string;
@@ -82,6 +83,8 @@ export default function AgentUploadSelectionPage() {
                 <h1 className="text-3xl font-bold text-gray-900 mb-2 tracking-tight">Document Management</h1>
                 <p className="text-gray-500 font-medium">Select an applicant to manage their document uploads.</p>
             </div>
+
+            <TutorialPlacement placement="UPLOAD_DOCUMENTS" max={2} />
 
             <Card className="p-6 border-0 shadow-sm ring-1 ring-gray-200">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

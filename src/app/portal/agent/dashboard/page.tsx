@@ -13,6 +13,7 @@ import { useSession } from 'next-auth/react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { TierBadge } from '@/components/portal/TierBadge';
 import type { TierKey } from '@/lib/gamification/tiers';
+import TutorialPlacement from '@/components/tutorials/TutorialPlacement';
 
 type AgentApplicationItem = {
     id: string;
@@ -172,6 +173,7 @@ export default function AgentDashboard() {
                 </div>
             )}
 
+            <TutorialPlacement placement="DASHBOARD" max={2} />
 
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
                 <div>

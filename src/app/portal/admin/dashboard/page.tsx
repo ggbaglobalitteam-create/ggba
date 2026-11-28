@@ -7,6 +7,7 @@ import { Button } from '@/components/portal/Button';
 import { FileStack, Clock, TrendingUp, Users, ArrowUpRight, Bell, Globe } from 'lucide-react';
 import Link from 'next/link';
 import { Table, TableRow, TableCell } from '@/components/portal/Table';
+import TutorialPlacement from '@/components/tutorials/TutorialPlacement';
 
 type AdminStats = {
     totalApplications: number;
@@ -95,6 +96,8 @@ export default function AdminDashboard() {
                     </button>
                 )}
             </div>
+
+            <TutorialPlacement placement="DASHBOARD" max={2} />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6">
                 {stats.map((stat, idx) => {

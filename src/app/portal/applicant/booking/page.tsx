@@ -9,6 +9,7 @@ import { visaConfigService } from "@/lib/services/visaConfigService";
 import { applicationService } from "@/lib/services/applicationService";
 import { getPostAppointmentRoute, resolveFlow } from "@/lib/applicationFlow";
 import { VisaConfig } from "@/types/visa";
+import TutorialPlacement from "@/components/tutorials/TutorialPlacement";
 
 export default function BookingPage() {
   const router = useRouter();
@@ -61,17 +62,21 @@ export default function BookingPage() {
           This application type does not require an appointment. Continue to the next step.
         </p>
         <Button onClick={() => router.push(nextRoute)}>Continue</Button>
+        <TutorialPlacement placement="BOOKING" max={1} />
       </div>
     );
   }
 
   return (
-    <SimpleBookingCalendar
+    <div className="space-y-4">
+      <TutorialPlacement placement="BOOKING" max={1} />
+      <SimpleBookingCalendar
       applicationId={applicationId || undefined}
       slots={visaConfig?.appointment?.slots || []}
       instructions={visaConfig?.appointment?.instructions}
       onBookingComplete={() => router.push(nextRoute)}
       continueLabel={nextRoute.includes("/payment") ? "Continue to Payment" : "Continue to Status"}
     />
+    </div>
   );
 }

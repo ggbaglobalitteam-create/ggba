@@ -9,6 +9,7 @@ import { visaConfigService } from "@/lib/services/visaConfigService";
 import { applicationService } from "@/lib/services/applicationService";
 import { getPostAppointmentRoute, resolveFlow, toAgentRoute } from "@/lib/applicationFlow";
 import { VisaConfig } from "@/types/visa";
+import TutorialPlacement from "@/components/tutorials/TutorialPlacement";
 
 type AgentApplicationItem = {
   id: string;
@@ -74,6 +75,7 @@ export default function AgentBookingPage() {
         <h1 className="text-2xl font-bold text-gray-900">No Applicant Applications</h1>
         <p className="text-gray-600">Create or open an applicant application first.</p>
         <Button onClick={() => router.push("/portal/agent/applicants")}>Go to Applicants</Button>
+        <TutorialPlacement placement="BOOKING" max={1} />
       </div>
     );
   }
@@ -104,12 +106,14 @@ export default function AgentBookingPage() {
         )}
         <p className="text-gray-600">This application type does not require an appointment.</p>
         <Button onClick={() => router.push(nextRoute)}>Continue</Button>
+        <TutorialPlacement placement="BOOKING" max={1} />
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
+      <TutorialPlacement placement="BOOKING" max={1} />
       {applications.length > 1 && (
         <div className="max-w-sm">
           <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Select Application</label>

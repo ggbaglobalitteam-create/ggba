@@ -11,6 +11,7 @@ import { applicationService } from '@/lib/services/applicationService';
 import { documentService } from '@/lib/services/documentService';
 import { getPostDocumentsRoute, resolveFlow } from '@/lib/applicationFlow';
 import { track } from '@/lib/analytics/track';
+import TutorialPlacement from '@/components/tutorials/TutorialPlacement';
 
 type ApplicationListItem = {
     id: string;
@@ -201,6 +202,8 @@ export default function UploadDocumentsPage() {
                     <span className="text-2xl font-bold text-[#C6A96A]">{uploadedCount} <span className="text-gray-400 text-lg">/ {visaConfig.documentsRequired.length}</span></span>
                 </div>
             </div>
+
+            <TutorialPlacement placement="UPLOAD_DOCUMENTS" max={2} />
 
             <div className="bg-blue-50/50 border border-blue-100 rounded-2xl p-5 flex gap-4 text-sm text-blue-900 shadow-sm ring-1 ring-blue-900/5">
                 <AlertCircle className="w-5 h-5 flex-shrink-0 text-blue-500 mt-0.5" />

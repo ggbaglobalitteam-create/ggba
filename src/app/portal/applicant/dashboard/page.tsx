@@ -11,6 +11,7 @@ import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { applicationService } from '@/lib/services/applicationService';
 import { useRouter } from 'next/navigation';
 import { formatApplicationRef } from '@/lib/displayId';
+import TutorialPlacement from '@/components/tutorials/TutorialPlacement';
 
 type ApplicationDetail = {
     id: string;
@@ -261,6 +262,8 @@ export default function ApplicantDashboard() {
                     </p>
                 </div>
             </div>
+
+            <TutorialPlacement placement="DASHBOARD" max={2} />
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Main Application Summary */}

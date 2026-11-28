@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { track } from '@/lib/analytics/track';
+import TutorialPlacement from '@/components/tutorials/TutorialPlacement';
 
 const EMAIL_EXISTS_ALERT =
     "This email address is already in use or registered. Please sign-in with your login credentials. If unable, contact support!";
@@ -94,6 +95,8 @@ function RegisterContent() {
                 <h1 className="text-[32px] sm:text-[42px] font-bold text-[#1C2430] mb-3 tracking-tight leading-none">Create {displayRole} Account</h1>
                 <p className="text-[#6B7280] text-[15px] sm:text-base">Start your global journey today.</p>
             </div>
+
+            <TutorialPlacement placement="REGISTER" max={1} className="mb-6" title="Watch how to register" />
 
             <form onSubmit={handleRegister} className="space-y-5">
                 <div className="grid grid-cols-1 gap-x-5 gap-y-5">

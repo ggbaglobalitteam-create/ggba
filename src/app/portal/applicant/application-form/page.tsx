@@ -14,6 +14,7 @@ import { applicationService } from '@/lib/services/applicationService';
 import { visaConfigService } from '@/lib/services/visaConfigService';
 import { getRouteAfterForm, resolveFlow } from '@/lib/applicationFlow';
 import { getFirstValidationError, validateStepData } from '@/lib/formValidation';
+import TutorialPlacement from '@/components/tutorials/TutorialPlacement';
 
 export default function ApplicationFormPage() {
     const router = useRouter();
@@ -306,6 +307,8 @@ export default function ApplicationFormPage() {
                     )}
                 </div>
             </div>
+
+            <TutorialPlacement placement="APPLICATION_FORM" max={2} />
 
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
                 <div className={showDocumentsSidebar ? "xl:col-span-8" : "xl:col-span-12"}>
