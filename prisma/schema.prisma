@@ -372,6 +372,27 @@ model FaqItem {
   @@index([audience, isPublished, sortOrder])
 }
 
+// Admin-managed tutorial videos and the pages where they should be shown.
+model TutorialVideo {
+  id             String   @id @default(cuid())
+  title          String
+  description    String?  @db.Text
+  videoUrl       String?  @db.Text
+  youtubeId      String?
+  thumbnailUrl   String?  @db.Text
+  roles          String[] @default(["ALL"])
+  placements     String[] @default(["TUTORIALS"])
+  chapters       String[] @default([])
+  durationMinutes Int     @default(0)
+  sortOrder      Int      @default(0)
+  isPublished    Boolean  @default(true)
+  uploadedBy     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([isPublished, sortOrder])
+}
+
 model BulkEmailLog {
   id             String   @id @default(cuid())
   subject        String

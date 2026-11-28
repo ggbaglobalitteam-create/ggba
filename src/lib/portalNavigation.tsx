@@ -58,6 +58,7 @@ export const adminNavigation: NavItem[] = [
   { title: "Analytics", href: "/portal/admin/analytics", icon: <BarChart3 /> },
   { title: "Marketing", href: "/portal/admin/marketing", icon: <Megaphone /> },
   { title: "Tutorials", href: "/portal/tutorials", icon: <PlayCircle /> },
+  { title: "Manage videos", href: "/portal/admin/tutorials", icon: <PlayCircle /> },
   { title: "Email Broadcast", href: "/portal/admin/emails", icon: <Mail /> },
   { title: "Form Configs", href: "/portal/admin/form-configs", icon: <SlidersHorizontal /> },
   { title: "Assistant Q&A", href: "/portal/admin/faq", icon: <HelpCircle /> },
