@@ -10,6 +10,7 @@ import RegistrationNotice from "@/components/layout/RegistrationNotice";
 const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
 
 const quickLinks = [
+    { label: "Global Events", href: "/events" },
     { label: "Login", href: PORTAL_LOGIN_ROUTE },
     { label: "Track your application", href: APPLICATION_STATUS_ROUTE },
     { label: "Book an appointment", href: APPOINTMENT_BOOKING_ROUTE },

@@ -35,6 +35,7 @@ export default function Header() {
         { name: "Belarus", href: "/pages/llc-ggba-global" },
         { name: "Georgia", href: "/pages/s-b-georgia-llc" },
         { name: "About us", href: "/pages/about-ggba-global" },
+        { name: "Events", href: "/events" },
         { name: "Contact Us", href: "/pages/contact" },
     ];
 

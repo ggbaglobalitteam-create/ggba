@@ -3,6 +3,7 @@ import GlobalNetwork from "@/components/sections/GlobalNetwork";
 import ActionCards from "@/components/sections/ActionCards";
 import WhyChooseUs from "@/components/sections/WhyChooseUs";
 import InstitutionsBanner from "@/components/sections/Institutionsbanner";
+import InstagramFeed from "@/components/sections/InstagramFeed";
 
 export default function Home() {
   return (
@@ -20,6 +21,7 @@ export default function Home() {
       <div className="mb-8 mt-4">
         <InstitutionsBanner />
       </div>
+      <InstagramFeed />
     </div>
   );
 }

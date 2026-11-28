@@ -393,6 +393,27 @@ model TutorialVideo {
   @@index([isPublished, sortOrder])
 }
 
+// Admin-managed global events shown on the public /events page.
+model GlobalEvent {
+  id          String    @id @default(cuid())
+  title       String
+  description String?   @db.Text
+  location    String?
+  country     String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  imageUrl    String?   @db.Text
+  linkUrl     String?   @db.Text
+  isPublished Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  uploadedBy  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([isPublished, sortOrder])
+  @@index([startsAt])
+}
+
 model BulkEmailLog {
   id             String   @id @default(cuid())
   subject        String
