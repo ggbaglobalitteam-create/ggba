@@ -43,3 +43,6 @@ package-lock.json
 
 package-lock.json
 scripts/create-admin.js
+.agents
+.claude
+.windsurf

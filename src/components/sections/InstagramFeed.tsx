@@ -1,77 +1,233 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Instagram } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Instagram, Play, X } from "lucide-react";
 
-const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
+import type { InstagramFeedItem } from "@/lib/instagramFeed";
+
+declare global {
+  interface Window {
+    instgrm?: { Embeds?: { process?: () => void } };
+  }
+}
+
 const INSTAGRAM_URL = "https://www.instagram.com/ggba_global";
 
-type FeedItem = {
-  id: string;
-  caption: string;
-  imageUrl: string | null;
-  permalink: string;
-  mediaType: string;
-};
+function isVideo(item: InstagramFeedItem) {
+  return item.mediaType === "VIDEO";
+}
 
-function FeedCard({ item }: { item: FeedItem }) {
+function CardMedia({ item }: { item: InstagramFeedItem }) {
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">(
+    item.thumbnailUrl ? "loading" : "error"
+  );
+
+  useEffect(() => {
+    setStatus(item.thumbnailUrl ? "loading" : "error");
+  }, [item.thumbnailUrl]);
+
+  if (!item.thumbnailUrl || status === "error") {
+    return (
+      <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800">
+        <Instagram className="h-9 w-9 text-amber-400/90" />
+        <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">
+          Preview unavailable
+        </span>
+      </span>
+    );
+  }
+
   return (
-    <a
-      href={item.permalink}
-      target="_blank"
-      rel="noreferrer"
-      className="group/card relative mr-4 block w-[260px] flex-shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-amber-200 hover:shadow-[0_12px_32px_rgba(245,158,11,0.16)] sm:w-[300px]"
+    <>
+      {status === "loading" ? (
+        <span className="absolute inset-0 z-10 animate-pulse bg-gradient-to-br from-slate-200 via-white to-slate-200" />
+      ) : null}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={item.thumbnailUrl}
+        alt={item.caption ? item.caption.slice(0, 120) : "GGBA Global Instagram post"}
+        onLoad={() => setStatus("loaded")}
+        onError={() => setStatus("error")}
+        className={`h-full w-full object-cover transition-all duration-700 group-hover/card:scale-105 ${
+          status === "loaded" ? "opacity-100" : "opacity-0"
+        }`}
+        loading="lazy"
+      />
+    </>
+  );
+}
+
+function FeedCard({
+  item,
+  onOpen,
+}: {
+  item: InstagramFeedItem;
+  onOpen: (item: InstagramFeedItem) => void;
+}) {
+  const video = isVideo(item);
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(item)}
+      className="group/card relative mr-4 block w-[260px] flex-shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-amber-200 hover:shadow-[0_12px_32px_rgba(245,158,11,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 sm:w-[300px]"
+      aria-label={video ? `Play reel: ${item.caption || "GGBA Global"}` : `View post: ${item.caption || "GGBA Global"}`}
     >
-      <div className="aspect-[4/5] w-full overflow-hidden">
-        {item.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={item.imageUrl}
-            alt={item.caption ? item.caption.slice(0, 120) : "GGBA Global Instagram post"}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover/card:scale-105"
-            loading="lazy"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900">
-            <Instagram className="h-10 w-10 text-amber-400" />
-          </div>
-        )}
-      </div>
+      <span className="relative block aspect-[4/5] w-full overflow-hidden">
+        <CardMedia item={item} />
+      </span>
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/10 to-transparent" />
+      <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/10 to-transparent" />
 
-      <div className="absolute inset-x-0 bottom-0 p-5">
-        <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-amber-400">
+      <span className="absolute inset-x-0 bottom-0 block p-5">
+        <span className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-amber-400">
           <Instagram size={12} />
-          {item.mediaType === "VIDEO" ? "Reel" : "@ggba_global"}
-        </div>
+          {video ? "Reel" : "@ggba_global"}
+        </span>
         {item.caption ? (
-          <p className="line-clamp-3 text-sm leading-snug text-white/90">{item.caption}</p>
+          <span className="line-clamp-3 block text-sm leading-snug text-white/90">{item.caption}</span>
         ) : null}
-      </div>
+      </span>
+
+      {video ? (
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-lg transition-transform duration-300 group-hover/card:scale-110">
+            <Play size={20} fill="currentColor" className="ml-0.5" />
+          </span>
+        </span>
+      ) : null}
 
       <span className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition-colors group-hover/card:bg-amber-500">
         <ArrowUpRight size={14} />
       </span>
-    </a>
+    </button>
   );
 }
 
 function SkeletonCard() {
   return (
-    <div className="w-[260px] flex-shrink-0 animate-pulse overflow-hidden rounded-2xl border border-slate-200 sm:w-[300px]">
-      <div className="aspect-[4/5] w-full bg-slate-100" />
+    <div className="mr-4 w-[260px] flex-shrink-0 overflow-hidden rounded-2xl border border-slate-200 sm:w-[300px]">
+      <div className="ig-shimmer flex aspect-[4/5] w-full items-center justify-center bg-gradient-to-br from-slate-100 via-white to-slate-100">
+        <Instagram className="h-9 w-9 text-slate-300" />
+      </div>
+    </div>
+  );
+}
+
+function FeedModal({ item, onClose }: { item: InstagramFeedItem; onClose: () => void }) {
+  const [html, setHtml] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const holderRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  useEffect(() => {
+    let active = true;
+    setHtml(null);
+    setIsLoading(true);
+
+    fetch(`/api/instagram/embed?url=${encodeURIComponent(item.permalink)}`, { cache: "no-store" })
+      .then(async (response) => {
+        const json = await response.json().catch(() => ({}));
+        if (active && typeof json.html === "string") setHtml(json.html);
+      })
+      .catch(() => {
+        /* The iframe fallback below still renders the post. */
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [item.permalink]);
+
+  useEffect(() => {
+    if (!html) return;
+
+    const process = () => window.instgrm?.Embeds?.process?.();
+    if (window.instgrm?.Embeds?.process) {
+      process();
+      return;
+    }
+
+    if (document.querySelector("script[data-ig-embed]")) return;
+    const script = document.createElement("script");
+    script.src = "https://www.instagram.com/embed.js";
+    script.async = true;
+    script.dataset.igEmbed = "true";
+    script.onload = process;
+    document.head.appendChild(script);
+  }, [html]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.caption || "GGBA Global Instagram post"}
+      onClick={onClose}
+    >
+      <div className="relative w-full max-w-[620px]" onClick={(event) => event.stopPropagation()}>
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute -top-11 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-amber-500"
+          aria-label="Close post"
+        >
+          <X size={18} />
+        </button>
+
+        <div className="max-h-[76vh] overflow-y-auto rounded-2xl bg-white p-3 shadow-2xl sm:p-5">
+          {isLoading ? (
+            <div className="mx-auto aspect-[4/5] w-full max-w-[540px] animate-pulse rounded-xl bg-slate-100" />
+          ) : html ? (
+            <div ref={holderRef} className="mx-auto flex max-w-[540px] justify-center" dangerouslySetInnerHTML={{ __html: html }} />
+          ) : (
+            <iframe
+              src={item.embedUrl}
+              title="Instagram post from @ggba_global"
+              className="mx-auto h-[70vh] w-full max-w-[540px] rounded-xl border-0"
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+              loading="eager"
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          )}
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 text-white sm:flex-row sm:items-center sm:justify-between">
+          <p className="line-clamp-2 text-sm text-white/80">
+            {item.caption || "Moments from GGBA Global"}
+          </p>
+          <a
+            href={item.permalink}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex flex-shrink-0 items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors hover:border-amber-400 hover:text-amber-300"
+          >
+            <Instagram size={13} /> View on Instagram
+          </a>
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function InstagramFeed() {
-  const [items, setItems] = useState<FeedItem[]>([]);
+  const [items, setItems] = useState<InstagramFeedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [activeItem, setActiveItem] = useState<InstagramFeedItem | null>(null);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/instagram")
+    fetch("/api/instagram", { cache: "no-store" })
       .then(async (response) => {
         const json = await response.json().catch(() => ({}));
         if (active && Array.isArray(json.items)) setItems(json.items);
@@ -93,7 +249,7 @@ export default function InstagramFeed() {
     <section
       className="relative overflow-hidden bg-white py-20"
       style={{ fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" }}
-      aria-labelledby="instagram-feed-heading"
+      aria-label="Latest from @ggba_global"
     >
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/60 to-transparent" />
 
@@ -103,13 +259,6 @@ export default function InstagramFeed() {
             <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-amber-500">
               <Instagram size={14} /> Instagram
             </p>
-            <h2
-              id="instagram-feed-heading"
-              className="text-4xl font-bold tracking-tight text-slate-900 md:text-5xl"
-              style={serif}
-            >
-              Latest from @ggba_global
-            </h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-500">
               Moments from our offices, events, university visits and student journeys around the world.
             </p>
@@ -139,7 +288,7 @@ export default function InstagramFeed() {
 
           <div className="group flex w-max items-stretch pl-4 [animation:ig-marquee_45s_linear_infinite] hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]">
             {looped.map((item, index) => (
-              <FeedCard key={`${item.id}-${index}`} item={item} />
+              <FeedCard key={`${item.id}-${index}`} item={item} onOpen={setActiveItem} />
             ))}
           </div>
         </div>
@@ -169,19 +318,24 @@ export default function InstagramFeed() {
         </div>
       )}
 
+      {activeItem ? <FeedModal item={activeItem} onClose={() => setActiveItem(null)} /> : null}
+
       <style>{`
         @keyframes ig-marquee {
-          0% {
-            transform: translateX(0);
-          }
-          100% {
-            transform: translateX(-50%);
-          }
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+        @keyframes ig-shimmer {
+          0% { background-position: 200% 0; }
+          100% { background-position: -200% 0; }
+        }
+        .ig-shimmer {
+          background-size: 200% 100%;
+          animation: ig-shimmer 1.6s linear infinite;
         }
         @media (prefers-reduced-motion: reduce) {
-          .group[class*="ig-marquee"] {
-            animation: none !important;
-          }
+          .group[class*="ig-marquee"] { animation: none !important; }
+          .ig-shimmer { animation: none !important; }
         }
       `}</style>
     </section>
