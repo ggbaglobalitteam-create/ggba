@@ -1,0 +1,41 @@
+[
+  {
+    "id": "ggba-global-education-expo-2027",
+    "title": "Sample: GGBA Global Education Expo 2027",
+    "description": "Sample event added while setting up the events page. Replace with the confirmed schedule, venue and registration link before publishing to students.",
+    "location": "Tbilisi Exhibition Centre",
+    "country": "Georgia",
+    "startsAt": "2027-03-14T09:00:00.000Z",
+    "endsAt": "2027-03-15T17:00:00.000Z",
+    "imageUrl": null,
+    "linkUrl": null,
+    "isPublished": true,
+    "sortOrder": 1
+  },
+  {
+    "id": "georgia-visa-study-info-session",
+    "title": "Sample: Georgia Visa & Study Info Session",
+    "description": "Sample online info session covering visa paperwork, university placement and the GGBA application process. Update the details once the session is confirmed.",
+    "location": "Online",
+    "country": "",
+    "startsAt": "2026-12-12T16:00:00.000Z",
+    "endsAt": null,
+    "imageUrl": null,
+    "linkUrl": null,
+    "isPublished": true,
+    "sortOrder": 2
+  },
+  {
+    "id": "mbbs-md-admissions-webinar",
+    "title": "Sample: MBBS / MD Admissions Webinar",
+    "description": "Sample webinar placeholder for the medical admissions team. Edit this entry in the admin events screen with the real speaker, date and joining link.",
+    "location": "Online",
+    "country": "",
+    "startsAt": "2026-12-19T17:00:00.000Z",
+    "endsAt": "2026-12-19T18:30:00.000Z",
+    "imageUrl": null,
+    "linkUrl": null,
+    "isPublished": true,
+    "sortOrder": 3
+  }
+]

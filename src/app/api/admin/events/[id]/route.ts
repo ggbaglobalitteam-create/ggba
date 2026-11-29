@@ -12,6 +12,7 @@ import {
   toGlobalEvent,
 } from "@/lib/globalEvents";
 import { prisma } from "@/lib/prisma";
+import { ensureGlobalEventTable } from "@/lib/server/globalEventsStore";
 import { uploadToSupabaseS3 } from "@/lib/storage/supabaseS3";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,8 @@ async function requireAdmin() {
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
+
+  await ensureGlobalEventTable();
 
   const existing = await prisma.globalEvent.findUnique({ where: { id: params.id } });
   if (!existing) return jsonError(404, "Event not found", "EVENT_NOT_FOUND");
@@ -119,6 +122,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 export async function DELETE(_request: NextRequest, { params }: { params: { id: string } }) {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
+
+  await ensureGlobalEventTable();
 
   const existing = await prisma.globalEvent.findUnique({ where: { id: params.id } });
   if (!existing) return jsonError(404, "Event not found", "EVENT_NOT_FOUND");

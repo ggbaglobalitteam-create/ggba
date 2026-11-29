@@ -13,6 +13,7 @@
     "db:push": "prisma db push",
     "faq:seed": "node scripts/seed-faq.mjs",
     "tutorials:seed": "node scripts/seed-tutorials.mjs",
+    "events:seed": "node scripts/seed-events.mjs",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate"
   },

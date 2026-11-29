@@ -10,6 +10,7 @@ import {
   toGlobalEvent,
 } from "@/lib/globalEvents";
 import { prisma } from "@/lib/prisma";
+import { ensureGlobalEventTable, listGlobalEvents } from "@/lib/server/globalEventsStore";
 import { uploadToSupabaseS3 } from "@/lib/storage/supabaseS3";
 
 export const dynamic = "force-dynamic";
@@ -20,16 +21,21 @@ export async function GET() {
   if (!session) return jsonError(401, "Unauthorized", "UNAUTHORIZED");
   if (getSessionRole(session) !== "ADMIN") return jsonError(403, "Forbidden", "FORBIDDEN");
 
-  const items = await prisma.globalEvent.findMany({
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-  });
-  return NextResponse.json({ items: items.map(toGlobalEvent) });
+  try {
+    const items = await listGlobalEvents();
+    return NextResponse.json({ items });
+  } catch (error) {
+    console.error("[admin/events] failed to list events", error);
+    return jsonError(500, "Could not load events. Check the database connection.", "EVENTS_UNAVAILABLE");
+  }
 }
 
 export async function POST(request: NextRequest) {
   const session = await requireSession();
   if (!session) return jsonError(401, "Unauthorized", "UNAUTHORIZED");
   if (getSessionRole(session) !== "ADMIN") return jsonError(403, "Forbidden", "FORBIDDEN");
+
+  await ensureGlobalEventTable();
 
   let form: FormData;
   try {
