@@ -461,13 +461,19 @@ model WhatsAppTemplate {
   language         String   @default("en")
   category         String   @default("UTILITY")
   body             String   @db.Text
+  headerText       String?
+  footerText       String?
   variables        String[] @default([])
   isSystem         Boolean  @default(false)
   approvalStatus   String?
+  metaTemplateId   String?
+  rejectionReason  String?
+  submittedAt      DateTime?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
   @@index([category])
+  @@index([metaTemplateName, language])
 }
 
 model WhatsAppMessageLog {

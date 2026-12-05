@@ -38,9 +38,13 @@ type ReefMedia = {
 };
 
 const DEFAULT_USERNAME = "ggba_global";
-// Fetch every available post/reel (ReefAPI caps the response). The home feed
-// shows all of them, so this is deliberately high rather than a page size.
-const DEFAULT_LIMIT = 100;
+// ReefAPI returns at most 50 items per page and exposes pagination through
+// page_info.next_max_id. The home feed shows every available post/reel, so we
+// page until the provider says there is no next page.
+const REEF_PAGE_SIZE = 50;
+// Safety stop so a provider bug cannot loop forever. Set INSTAGRAM_FEED_LIMIT
+// to cap the feed deliberately (unset = every available item, up to this cap).
+const MAX_FEED_ITEMS = 1000;
 const DEFAULT_CACHE_SECONDS = 3600;
 
 const globalForFeed = globalThis as typeof globalThis & {
@@ -122,38 +126,70 @@ function normalizeReefMedia(media: ReefMedia, fromReelsTab: boolean): InstagramF
   };
 }
 
+type ReefPageInfo = {
+  next_max_id?: string | null;
+  max_id?: string | null;
+  has_next_page?: boolean;
+};
+
+type ReefResponse = {
+  ok?: boolean;
+  data?: Record<string, unknown> & { page_info?: ReefPageInfo };
+  error?: { message?: string };
+};
+
+const MAX_FEED_PAGES = Math.ceil(MAX_FEED_ITEMS / REEF_PAGE_SIZE) + 1;
+
 async function readReefCollection(
   action: "posts" | "reels",
   apiKey: string,
   username: string,
-  limit: number
+  maxItems: number
 ): Promise<ReefMedia[]> {
-  const response = await fetch(`https://api.reefapi.com/instagram/v1/${action}`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": apiKey,
-    },
-    body: JSON.stringify({ username, limit, details: true }),
-    cache: "no-store",
-  });
+  const collected: ReefMedia[] = [];
+  let maxId: string | null = null;
 
-  if (!response.ok) {
-    throw new Error(`ReefAPI ${action} returned HTTP ${response.status}`);
+  for (let page = 0; page < MAX_FEED_PAGES && collected.length < maxItems; page += 1) {
+    const body: Record<string, unknown> = {
+      username,
+      limit: Math.min(REEF_PAGE_SIZE, maxItems - collected.length),
+      details: true,
+    };
+    if (maxId) body.max_id = maxId;
+
+    const response = await fetch(`https://api.reefapi.com/instagram/v1/${action}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": apiKey,
+      },
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      throw new Error(`ReefAPI ${action} returned HTTP ${response.status}`);
+    }
+
+    const json = (await response.json()) as ReefResponse;
+
+    if (!json.ok) {
+      throw new Error(json.error?.message ?? `ReefAPI ${action} failed`);
+    }
+
+    const collection = json.data?.[action];
+    const items = Array.isArray(collection) ? (collection as ReefMedia[]) : [];
+    collected.push(...items);
+
+    const pageInfo = json.data?.page_info;
+    const nextMaxId = pageInfo?.next_max_id ?? pageInfo?.max_id ?? null;
+    if (items.length === 0 || !pageInfo?.has_next_page || !nextMaxId || nextMaxId === maxId) {
+      break;
+    }
+    maxId = nextMaxId;
   }
 
-  const json = (await response.json()) as {
-    ok?: boolean;
-    data?: Record<string, unknown>;
-    error?: { message?: string };
-  };
-
-  if (!json.ok) {
-    throw new Error(json.error?.message ?? `ReefAPI ${action} failed`);
-  }
-
-  const collection = json.data?.[action];
-  return Array.isArray(collection) ? (collection as ReefMedia[]) : [];
+  return collected;
 }
 
 async function fetchLiveFeed(): Promise<InstagramFeedItem[]> {
@@ -161,11 +197,14 @@ async function fetchLiveFeed(): Promise<InstagramFeedItem[]> {
   if (!apiKey) throw new Error("REEFAPI_API_KEY is not configured");
 
   const username = process.env.INSTAGRAM_FEED_USERNAME?.trim() || DEFAULT_USERNAME;
-  const limit = positiveInt(process.env.INSTAGRAM_FEED_LIMIT, DEFAULT_LIMIT);
+  const maxItems = Math.min(
+    positiveInt(process.env.INSTAGRAM_FEED_LIMIT, MAX_FEED_ITEMS),
+    MAX_FEED_ITEMS
+  );
 
   const [posts, reels] = await Promise.all([
-    readReefCollection("posts", apiKey, username, limit),
-    readReefCollection("reels", apiKey, username, limit),
+    readReefCollection("posts", apiKey, username, maxItems),
+    readReefCollection("reels", apiKey, username, maxItems),
   ]);
 
   const byId = new Map<string, InstagramFeedItem>();

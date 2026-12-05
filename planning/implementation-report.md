@@ -1,7 +1,9 @@
 # GGBA Global — Phase 1/2 implementation report
 
 Date: 2026-12-05
-Scope: Phase 1 and Phase 2 requirements 1–35 (requirement 29 was blank and is excluded).
+Scope: Phase 1 and Phase 2 requirements 1–35 from the supplied requirements PDF, plus the
+subsequent UI change requests. Requirement 29 is **Partner Directory** (it is not blank in the
+supplied PDF); requirement 28 is **Global Events**.
 Reference: `planning/implementation-tracker.md` (requirement matrix) and `planning/ritick-phase2-plan.md`.
 Nature of this pass: **execution and verification against the existing codebase**, not a new plan.
 
@@ -20,11 +22,12 @@ thresholds).
 | `npx tsc --noEmit` | Pass (exit 0) |
 | `npx eslint .` | Pass — 0 errors, 17 warnings |
 | `npm run build` (Node 20.19.3) | Pass — 93/93 static pages, all routes compiled |
-| `npx prisma migrate status` | All 8 migrations applied / up to date |
+| `npx prisma migrate status` | All 9 migrations applied / up to date |
 | `prisma migrate diff` (DB vs schema) | No drift detected |
 | Production server smoke test | Public routes 200; portal routes redirect correctly; APIs respond |
 | Cron auth + dry-run | Unauthenticated 401; authenticated dry-run succeeds; no live sends |
 | WhatsApp webhook handshake | 200 with correct verify token, 403 otherwise; POST gated to 503 when provider IDs unset |
+| WhatsApp template manager | Create/edit/delete, submit/sync gating, validation, duplicate and locked-template rules exercised locally |
 | PDF generation | Valid PDF produced locally |
 | Authorization audit | Ownership/role checks present; one agent-payment gap found and fixed |
 
@@ -111,8 +114,9 @@ Phase 2
 25. **FAQ chatbot** — pre-decided answers + handoff retained.
 26. **Session timeout** — idle + absolute JWT limits implemented; durations unset.
 27. **Tutorials** — player present; final content to publish.
-28. **Organization directory** — published country-wise directory + admin upload retained.
-29. **Excluded** (blank requirement).
+28. **Global events** — admin CRUD with image upload, ordering and publishing; the home page shows
+    published events (replacing the old Quick Links section).
+29. **Partner directory** — published country-wise directory + admin upload retained.
 30. **Institution portal / courses** — membership-checked APIs; assigned private documents; audited
     case updates.
 31. **Deep links / ownership** — case and KYC deep links require login and enforce ownership.
@@ -122,6 +126,59 @@ Phase 2
     to configure.
 34. **Rewards / tiers** — conversion tiers present; production thresholds need approval.
 35. **Marketing vault** — admin upload/publish + agent download; verify bucket delivery.
+
+### 3.1 Subsequent UI change requests
+
+- **Consistent input forms** — added shared `.form-control`, `.form-select`, `.form-textarea`,
+  `.form-checkbox` and `.form-file` styles in `src/app/globals.css`, migrated the portal/admin/
+  applicant/agent/institution forms, and switched `src/components/portal/Input.tsx` to the shared
+  control. Verified with `tsc`, ESLint and the production build.
+- **Home page global events** — replaced `ActionCards` (Quick Links) with `GlobalEventsSection`,
+  which loads published events from `/api/events`. Local production run: `/` 200 with the
+  `GLOBAL EVENTS` section rendered, `/api/events` 200 (3 seeded events), `/events` 200.
+- **Instagram: all posts and reels** — removed the 12-item slice and added ReefAPI `max_id`
+  pagination (50 per page until `page_info.next_max_id` is exhausted; safety cap 1000; optional
+  `INSTAGRAM_FEED_LIMIT`). Live multi-page verification requires `REEFAPI_API_KEY`; while unset the
+  endpoint serves the 12-URL manual fallback (`source: manual`).
+
+### 3.2 WhatsApp template creation and management
+
+Requirement 13 previously only imported templates that already existed in Meta. The admin can now
+manage the full local lifecycle at **`/portal/admin/whatsapp`**:
+
+- **Create draft templates** with a display name, Meta template name, language, category
+  (UTILITY/MARKETING), optional header/footer, body and an ordered variable mapping.
+- **Validation** keeps Meta and the sender in lockstep: the body must use `{{1}}`…`{{n}}` matching the
+  selected variables, system templates must use a known event key, and header text cannot contain
+  variables.
+- **Submit to Meta** the template is sent to the WhatsApp Business Account (`message_templates`) with
+  generated HEADER/BODY/FOOTER components and body examples; the Meta id/status and submission time
+  are stored.
+- **Sync status** pulls the latest approval status, rejection reason, category, header/footer and body
+  for the template back into the database.
+- **Edit / delete** drafts freely; once a template is with Meta (APPROVED/PENDING/IN_APPEAL) content is
+  locked and the UI directs the admin to create a new version. Local delete retains the Meta copy
+  (`remoteTemplateRetained`).
+- **Approval gating** the campaign selector only lists `APPROVED` templates, so sending still cannot
+  bypass Meta review.
+
+API surface: `GET/POST /api/admin/whatsapp/templates`,
+`PATCH/POST/DELETE /api/admin/whatsapp/templates/[id]` (POST body `{ action: "submit" | "sync" }`).
+All routes require the `ADMIN` role. Without Meta credentials the UI lets admins prepare drafts and
+returns a clear `503 META_NOT_CONFIGURED` for submit/sync; no credentials are fabricated.
+
+Verified end-to-end against a local production server with a temporary admin (removed afterwards):
+create → `DRAFT`, rename → 200, submit/sync → 503 while unconfigured, invalid system key → 422,
+duplicate name+language → 409, locked-content edit → 409 with successful rename, delete → 200.
+
+### 3.3 Second PDF (Partner Program) — gap
+
+The second PDF describes a five-tier partner programme (Verified Associate, Bronze, Silver, Gold,
+Platinum) with annual fees, wallet credit, $10 application coupons, XP, paid tier upgrades and a
+loyalty bonus. The existing rewards module only implements three conversion-based tiers
+(Silver/Gold/Platinum) and a leaderboard; it has no wallet, coupon, fee, XP, upgrade or loyalty
+model. This PDF is therefore **not implemented** and needs a scoped build (schema, payments,
+redemption rules and business approval).
 
 ---
 
@@ -143,14 +200,36 @@ Phase 2
 - `tailwind.config.ts`, `.eslintrc.json`, `.eslintignore` — tooling.
 - `.env` (gitignored) — added `CRON_SECRET` and `SUPABASE_PRIVATE_STORAGE_BUCKET`.
 - `planning/implementation-tracker.md` — status/evidence refresh.
+- `src/lib/whatsapp/templates.ts` (new) — template input schema, variable/placeholder validation,
+  Meta component builder, and system-event catalogue.
+- `src/app/api/admin/whatsapp/templates/route.ts` (new) — list config + create drafts.
+- `src/app/api/admin/whatsapp/templates/[id]/route.ts` (new) — edit, submit to Meta, sync status, delete.
+- `src/app/portal/admin/whatsapp/page.tsx` — template manager UI (create/edit/submit/sync/delete,
+  locked-template handling, preview, campaign selector limited to approved templates).
+- `src/lib/whatsapp/meta.ts` — added `isMetaConfigured()`.
+- `prisma/schema.prisma` + `prisma/migrations/20261205040000_add_whatsapp_template_management` —
+  added `headerText`, `footerText`, `metaTemplateId`, `rejectionReason`, `submittedAt` and a
+  `(metaTemplateName, language)` index to `WhatsAppTemplate`.
 
-No database schema changes were made in this pass; existing migrations were verified as in sync.
+The only schema change in this pass is the `WhatsAppTemplate` extension above; it was applied to the
+staging database and verified drift-free.
+
+### 4.1 UI change commit (`f22b49e`)
+
+- `src/app/globals.css` — shared `.form-control` / `.form-select` / `.form-textarea` /
+  `.form-checkbox` / `.form-file` styles.
+- `src/components/portal/Input.tsx` plus 21 portal/admin/agent/applicant/institution pages —
+  migrated inline field styling to the shared controls.
+- `src/components/sections/GlobalEventsSection.tsx` (new) and `src/app/page.tsx` — home-page
+  published events replace the Quick Links cards.
+- `src/lib/instagramFeed.ts` — removed the 12-item slice; added ReefAPI `max_id` pagination.
+- `planning/implementation-tracker.md` and this report — status correction and evidence.
 
 ---
 
 ## 5. Migrations
 
-Eight migrations are present and applied:
+Nine migrations are present and applied:
 
 ```
 20261120000000_init
@@ -161,6 +240,7 @@ Eight migrations are present and applied:
 20261205010000_restore_sprint_schema
 20261205020000_communications_and_assignments
 20261205030000_auth_and_document_assessment
+20261205040000_add_whatsapp_template_management
 ```
 
 `prisma migrate diff` reports **no difference** between the database and `prisma/schema.prisma`.
@@ -182,7 +262,8 @@ Required in the deployment environment (values intentionally not committed):
   `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_CAMPAIGN_LIMIT`, plus approved Meta
   templates.
 - To activate the remaining gated features: `SESSION_IDLE_MINUTES`, `SESSION_MAX_MINUTES`,
-  `FOREX_API_URL`, `OCR_ENABLED` + OCR credentials.
+  `FOREX_API_URL`, `OCR_ENABLED` + OCR credentials, `REEFAPI_API_KEY` (all Instagram posts/reels;
+  optional `INSTAGRAM_FEED_LIMIT` cap), `INSTAGRAM_FEED_USERNAME` if the handle changes.
 
 Netlify scheduled functions (`netlify.toml`): `reminders` daily 03:00 UTC, `analytics-retention`
 weekly Sun 04:00 UTC, `whatsapp` every minute, `document-assessment` every 5 minutes. Each calls
@@ -213,11 +294,14 @@ the protected App Router endpoint with the shared secret.
 |---|---|
 | 1 — CRM | Vendor/sandbox credentials, record mapping, sync direction. |
 | 32 — AI document assessment | Approved OCR processor + representative identity fixtures. |
-| 2/3/13/16/17/18 — WhatsApp | Meta credentials, enabled flag, and approved message templates. |
+| 2/3/13/16/17/18 — WhatsApp | Meta credentials and the enabled flag; templates can now be created/submitted from the admin template manager, but approval happens at Meta. |
 | 23 — Forex | `FOREX_API_URL`. |
 | 26 — Session timeout | Approved idle/absolute durations. |
 | 33/34 — Funnel/rewards | Abandonment window + production qualification thresholds. |
 | 5/11/12 — Email | Real SMTP mailbox confirmation in staging. |
+| Instagram all posts/reels | `REEFAPI_API_KEY` required; without it only the 12 manually listed URLs are served. |
+| Partner Program (second PDF) | Not implemented; needs product/business approval for fees, coupons, wallet, XP and upgrades. |
+| Forex alerts (unnumbered) | Approved rate threshold, direction and notification channel. |
 
 None of these blockers prevent the remaining independent code from running; they gate live
 production behaviour only.
@@ -227,5 +311,8 @@ production behaviour only.
 ## 9. Requirement-wise status
 
 See `planning/implementation-tracker.md` for the authoritative per-requirement matrix with evidence.
-Summary: 1 blocked (CRM), 1 blocked (OCR), 1 excluded (29), 3 partially implemented (6, 10, 18),
-and the remainder implemented and either verified locally or awaiting staging/provider gates.
+Summary: 2 blocked (1 CRM, 32 OCR), 3 partially implemented (6, 10, 18), and the remainder
+implemented and either verified locally or awaiting staging/provider gates. The three subsequent UI
+change requests are implemented (forms verified locally; home events and Instagram all-items gated on
+storage/ReefAPI). The second PDF (Partner Program) and the unnumbered Forex Alerts idea are **not
+implemented**.
