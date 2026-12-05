@@ -236,7 +236,7 @@ export default function AdminEventsPage() {
               maxLength={160}
               value={form.title}
               onChange={(event) => updateField("title", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
               placeholder="GGBA Global Education Expo 2027"
             />
           </label>
@@ -248,7 +248,7 @@ export default function AdminEventsPage() {
               maxLength={4000}
               value={form.description}
               onChange={(event) => updateField("description", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control form-textarea mt-1"
               placeholder="What the event is about, who it is for, agenda, registration instructions…"
             />
           </label>
@@ -259,7 +259,7 @@ export default function AdminEventsPage() {
               maxLength={200}
               value={form.location}
               onChange={(event) => updateField("location", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
               placeholder="Expo Georgia, Tbilisi"
             />
           </label>
@@ -270,7 +270,7 @@ export default function AdminEventsPage() {
               maxLength={100}
               value={form.country}
               onChange={(event) => updateField("country", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
               placeholder="Georgia"
             />
           </label>
@@ -281,7 +281,7 @@ export default function AdminEventsPage() {
               type="datetime-local"
               value={form.startsAt}
               onChange={(event) => updateField("startsAt", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
             />
           </label>
 
@@ -291,7 +291,7 @@ export default function AdminEventsPage() {
               type="datetime-local"
               value={form.endsAt}
               onChange={(event) => updateField("endsAt", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
             />
           </label>
 
@@ -300,7 +300,7 @@ export default function AdminEventsPage() {
             <input
               value={form.linkUrl}
               onChange={(event) => updateField("linkUrl", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
               placeholder="https://example.com/register"
             />
           </label>
@@ -325,7 +325,7 @@ export default function AdminEventsPage() {
                   ref={fileRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif,image/avif,.jpg,.jpeg,.png,.webp,.gif,.avif"
-                  className="w-full rounded-lg border border-gray-300 bg-white text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#0F1B2D] file:px-3 file:py-2 file:text-white"
+                  className="form-file"
                 />
                 <p className="mt-1 text-xs text-gray-500">
                   JPG, PNG, WebP, GIF or AVIF — max 10 MB.
@@ -343,7 +343,7 @@ export default function AdminEventsPage() {
               max={10000}
               value={form.sortOrder}
               onChange={(event) => updateField("sortOrder", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
             />
           </label>
 
@@ -352,7 +352,7 @@ export default function AdminEventsPage() {
               type="checkbox"
               checked={form.isPublished}
               onChange={(event) => updateField("isPublished", event.target.checked)}
-              className="rounded border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-checkbox"
             />
             Published on the public events page
           </label>
@@ -374,7 +374,7 @@ export default function AdminEventsPage() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search events"
-            className="w-full rounded-lg border-gray-300 text-sm focus:border-[#C6A96A] focus:ring-[#C6A96A] sm:w-56"
+            className="form-control sm:w-56"
           />
         </div>
 

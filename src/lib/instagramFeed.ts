@@ -38,7 +38,9 @@ type ReefMedia = {
 };
 
 const DEFAULT_USERNAME = "ggba_global";
-const DEFAULT_LIMIT = 12;
+// Fetch every available post/reel (ReefAPI caps the response). The home feed
+// shows all of them, so this is deliberately high rather than a page size.
+const DEFAULT_LIMIT = 100;
 const DEFAULT_CACHE_SECONDS = 3600;
 
 const globalForFeed = globalThis as typeof globalThis & {
@@ -178,13 +180,11 @@ async function fetchLiveFeed(): Promise<InstagramFeedItem[]> {
     if (item && !byId.has(item.id)) byId.set(item.id, item);
   }
 
-  return [...byId.values()]
-    .sort((a, b) => {
-      const first = a.timestamp ? new Date(a.timestamp).getTime() : 0;
-      const second = b.timestamp ? new Date(b.timestamp).getTime() : 0;
-      return second - first;
-    })
-    .slice(0, limit);
+  return [...byId.values()].sort((a, b) => {
+    const first = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+    const second = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+    return second - first;
+  });
 }
 
 function manualFeed(): InstagramFeedItem[] {

@@ -52,9 +52,13 @@ export default function InstitutionPage() {
             const course = institution.courses.find((item) => item.id === editing?.id);
             return <>
               <input type="hidden" name="id" value={course?.id || ""} />
-              <label className="block">Course title <input name="title" defaultValue={course?.title} required className="rounded border" /></label>
-              <label className="block">Description <textarea name="description" defaultValue={course?.description || ""} className="block w-full rounded border" /></label>
-              <label className="block"><input name="active" type="checkbox" defaultChecked={course?.active ?? true} /> Active course</label>
+              <label className="block text-sm font-medium text-gray-700">Course title
+                <input name="title" defaultValue={course?.title} required className="form-control mt-1" />
+              </label>
+              <label className="block text-sm font-medium text-gray-700">Description
+                <textarea name="description" defaultValue={course?.description || ""} className="form-control form-textarea mt-1" />
+              </label>
+              <label className="flex items-center gap-2 text-sm text-gray-700"><input name="active" type="checkbox" className="form-checkbox" defaultChecked={course?.active ?? true} /> Active course</label>
               <Button type="submit" disabled={busy}>Save course</Button>
               {course && <Button onClick={() => setEditing(undefined)}>Cancel edit</Button>}
             </>;

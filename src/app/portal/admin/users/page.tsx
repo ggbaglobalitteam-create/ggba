@@ -385,7 +385,7 @@ export default function UserManagementPage() {
                         <select
                             value={roleFilter}
                             onChange={(e) => setRoleFilter(e.target.value as RoleFilter)}
-                            className="w-full pl-9 pr-8 py-2 border border-gray-200 rounded-lg text-sm appearance-none bg-white focus:outline-none focus:border-[#C6A96A] focus:ring-1 focus:ring-[#C6A96A] transition-all cursor-pointer"
+                            className="form-control form-select pl-9"
                         >
                             <option value="ALL">All Roles</option>
                             <option value="ADMIN">Admins</option>

@@ -570,7 +570,7 @@ export default function AdminFormConfigsPage() {
             <select
               value={selectedKey}
               onChange={(e) => setSelectedKey(e.target.value)}
-              className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+              className="form-control form-select mt-1"
             >
               {catalog.map((item) => (
                 <option key={item.configKey} value={item.configKey}>
@@ -602,7 +602,7 @@ export default function AdminFormConfigsPage() {
                 <select
                   value={editCountry}
                   onChange={(e) => setEditCountry(e.target.value)}
-                  className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                  className="form-control form-select mt-1"
                 >
                   {countryOptions.map((country) => (
                     <option key={country} value={country}>
@@ -616,7 +616,7 @@ export default function AdminFormConfigsPage() {
                 <select
                   value={editPurpose}
                   onChange={(e) => setEditPurpose(e.target.value)}
-                  className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                  className="form-control form-select mt-1"
                 >
                   {purposeOptions.map((purpose) => (
                     <option key={purpose} value={purpose}>
@@ -663,7 +663,7 @@ export default function AdminFormConfigsPage() {
               value={newCountry}
               onChange={(e) => setNewCountry(e.target.value)}
               placeholder="e.g. Georgia"
-              className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+              className="form-control mt-1"
             />
           </div>
           <div>
@@ -672,7 +672,7 @@ export default function AdminFormConfigsPage() {
               value={newPurpose}
               onChange={(e) => setNewPurpose(e.target.value)}
               placeholder="e.g. Work Visa"
-              className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+              className="form-control mt-1"
             />
           </div>
           <div>
@@ -683,7 +683,7 @@ export default function AdminFormConfigsPage() {
               value={newConfigKey}
               onChange={(e) => setNewConfigKey(e.target.value)}
               placeholder="auto-generated if empty"
-              className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+              className="form-control mt-1"
             />
           </div>
         </div>
@@ -791,7 +791,7 @@ export default function AdminFormConfigsPage() {
                             id: toSlug(e.target.value, `step-${stepIndex + 1}`),
                           }))
                         }
-                        className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                        className="form-control mt-1"
                       />
                     </div>
                     <div className="md:col-span-4">
@@ -804,7 +804,7 @@ export default function AdminFormConfigsPage() {
                             title: e.target.value,
                           }))
                         }
-                        className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                        className="form-control mt-1"
                       />
                     </div>
                   </div>
@@ -888,7 +888,7 @@ export default function AdminFormConfigsPage() {
                                   name: toSlug(e.target.value, prev.name),
                                 }))
                               }
-                              className="w-full mt-1 border border-gray-200 rounded-lg px-2 py-2 text-sm"
+                              className="form-control mt-1"
                             />
                           </div>
 
@@ -899,7 +899,7 @@ export default function AdminFormConfigsPage() {
                               onChange={(e) =>
                                 updateField(stepIndex, fieldIndex, (prev) => ({ ...prev, label: e.target.value }))
                               }
-                              className="w-full mt-1 border border-gray-200 rounded-lg px-2 py-2 text-sm"
+                              className="form-control mt-1"
                             />
                           </div>
 
@@ -921,7 +921,7 @@ export default function AdminFormConfigsPage() {
                                       : undefined,
                                 }));
                               }}
-                              className="w-full mt-1 border border-gray-200 rounded-lg px-2 py-2 text-sm"
+                              className="form-control form-select mt-1"
                             >
                               {editableFieldTypes.map((fieldType) => (
                                 <option key={fieldType} value={fieldType}>
@@ -997,7 +997,7 @@ export default function AdminFormConfigsPage() {
                                   options: parseOptions(e.target.value),
                                 }))
                               }
-                              className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                              className="form-control mt-1"
                             />
                           </div>
                         )}
@@ -1014,7 +1014,7 @@ export default function AdminFormConfigsPage() {
                                     placeholder: e.target.value,
                                   }))
                                 }
-                                className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                                className="form-control mt-1"
                               />
                             </div>
                             <div>
@@ -1027,7 +1027,7 @@ export default function AdminFormConfigsPage() {
                                     helpText: e.target.value,
                                   }))
                                 }
-                                className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                                className="form-control mt-1"
                               />
                             </div>
                           </div>
@@ -1078,7 +1078,7 @@ export default function AdminFormConfigsPage() {
                             ),
                           }))
                         }
-                        className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                        className="form-control mt-1"
                       />
                     </div>
 
@@ -1094,7 +1094,7 @@ export default function AdminFormConfigsPage() {
                             ),
                           }))
                         }
-                        className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                        className="form-control mt-1"
                       />
                     </div>
 
@@ -1145,7 +1145,7 @@ export default function AdminFormConfigsPage() {
                             ),
                           }))
                         }
-                        className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                        className="form-control mt-1"
                       />
                     </div>
                     <div>
@@ -1160,7 +1160,7 @@ export default function AdminFormConfigsPage() {
                             ),
                           }))
                         }
-                        className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                        className="form-control mt-1"
                       />
                     </div>
                     <div className="flex flex-col gap-2 pt-5">
@@ -1253,7 +1253,7 @@ export default function AdminFormConfigsPage() {
                         },
                       }))
                     }
-                    className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm min-h-[96px]"
+                    className="form-control form-textarea mt-1"
                     placeholder="Add instructions that appear on the booking page."
                   />
                 </div>
@@ -1277,7 +1277,7 @@ export default function AdminFormConfigsPage() {
                                 },
                               }))
                             }
-                            className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                            className="form-control mt-1"
                           />
                         </div>
 
@@ -1297,7 +1297,7 @@ export default function AdminFormConfigsPage() {
                                 },
                               }))
                             }
-                            className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                            className="form-control mt-1"
                           />
                         </div>
 
@@ -1317,7 +1317,7 @@ export default function AdminFormConfigsPage() {
                                 },
                               }))
                             }
-                            className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                            className="form-control mt-1"
                           />
                         </div>
 
@@ -1336,7 +1336,7 @@ export default function AdminFormConfigsPage() {
                                 },
                               }))
                             }
-                            className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                            className="form-control mt-1"
                           />
                         </div>
 

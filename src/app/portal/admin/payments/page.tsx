@@ -113,13 +113,13 @@ export default function AdminPaymentsPage() {
                         />
                     </div>
                     <div className="w-full lg:w-auto flex flex-wrap sm:flex-nowrap gap-3">
-                        <select className="flex-1 sm:w-40 rounded-lg border-gray-200 shadow-sm focus:border-[#C6A96A] focus:ring-[#C6A96A] text-sm font-bold bg-[#F6F8FB] px-3 py-2.5 text-gray-700 outline-none hover:bg-white transition-colors">
+                        <select className="form-control form-select flex-1 font-semibold sm:w-40">
                             <option value="all">Time Range: All</option>
                             <option value="today">Today (0)</option>
                             <option value="week">This Week (3)</option>
                             <option value="month">This Month (3)</option>
                         </select>
-                        <select className="flex-1 sm:w-40 rounded-lg border-gray-200 shadow-sm focus:border-[#C6A96A] focus:ring-[#C6A96A] text-sm font-bold bg-[#F6F8FB] px-3 py-2.5 text-gray-700 outline-none hover:bg-white transition-colors">
+                        <select className="form-control form-select flex-1 font-semibold sm:w-40">
                             <option value="all">Any Status</option>
                             <option value="success">Success</option>
                             <option value="failed">Failed / Reversed</option>

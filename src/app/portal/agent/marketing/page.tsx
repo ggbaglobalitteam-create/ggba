@@ -90,7 +90,7 @@ export default function AgentMarketingPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by title, country or topic"
-              className="w-full rounded-lg border-gray-300 pl-9 text-sm focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control pl-9"
             />
           </div>
           <div className="flex flex-wrap gap-2">

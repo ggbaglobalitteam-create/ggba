@@ -135,7 +135,7 @@ export default function NewUserPage() {
                   type="text"
                   value={formData.firstName}
                   onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                  className="w-full h-[46px] bg-white text-[#1C2430] placeholder-gray-400 border border-[#E5EAF2] rounded-[8px] px-4 text-sm focus:outline-none focus:border-[#C6A96A] focus:ring-[3px] focus:ring-[#C6A96A]/15 shadow-sm transition-all"
+                  className="form-control h-[46px]"
                   required
                 />
               </div>
@@ -145,7 +145,7 @@ export default function NewUserPage() {
                   type="text"
                   value={formData.lastName}
                   onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                  className="w-full h-[46px] bg-white text-[#1C2430] placeholder-gray-400 border border-[#E5EAF2] rounded-[8px] px-4 text-sm focus:outline-none focus:border-[#C6A96A] focus:ring-[3px] focus:ring-[#C6A96A]/15 shadow-sm transition-all"
+                  className="form-control h-[46px]"
                   required
                 />
               </div>
@@ -155,7 +155,7 @@ export default function NewUserPage() {
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full h-[46px] bg-white text-[#1C2430] placeholder-gray-400 border border-[#E5EAF2] rounded-[8px] px-4 text-sm focus:outline-none focus:border-[#C6A96A] focus:ring-[3px] focus:ring-[#C6A96A]/15 shadow-sm transition-all"
+                  className="form-control h-[46px]"
                   required
                 />
               </div>
@@ -166,7 +166,7 @@ export default function NewUserPage() {
                   minLength={6}
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full h-[46px] bg-white text-[#1C2430] placeholder-gray-400 border border-[#E5EAF2] rounded-[8px] px-4 text-sm focus:outline-none focus:border-[#C6A96A] focus:ring-[3px] focus:ring-[#C6A96A]/15 shadow-sm transition-all"
+                  className="form-control h-[46px]"
                   required
                 />
               </div>
@@ -176,7 +176,7 @@ export default function NewUserPage() {
                   type="text"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full h-[46px] bg-white text-[#1C2430] placeholder-gray-400 border border-[#E5EAF2] rounded-[8px] px-4 text-sm focus:outline-none focus:border-[#C6A96A] focus:ring-[3px] focus:ring-[#C6A96A]/15 shadow-sm transition-all"
+                  className="form-control h-[46px]"
                   placeholder="+91 9999999999"
                 />
               </div>
@@ -205,7 +205,7 @@ export default function NewUserPage() {
                           : prev.status,
                     }));
                   }}
-                  className="w-full h-[46px] bg-white text-[#1C2430] border border-[#E5EAF2] rounded-[8px] px-4 text-sm focus:outline-none focus:border-[#C6A96A] focus:ring-[3px] focus:ring-[#C6A96A]/15 shadow-sm transition-all appearance-none cursor-pointer"
+                  className="form-control form-select h-[46px]"
                 >
                   <option value="Admin">Administrator</option>
                   <option value="Agent">Agent</option>
@@ -217,7 +217,7 @@ export default function NewUserPage() {
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value as Status })}
-                  className="w-full h-[46px] bg-white text-[#1C2430] border border-[#E5EAF2] rounded-[8px] px-4 text-sm focus:outline-none focus:border-[#C6A96A] focus:ring-[3px] focus:ring-[#C6A96A]/15 shadow-sm transition-all appearance-none cursor-pointer"
+                  className="form-control form-select h-[46px]"
                 >
                   <option value="Active">Active / Approved</option>
                   {formData.role === "Agent" && <option value="Pending">Pending Review</option>}

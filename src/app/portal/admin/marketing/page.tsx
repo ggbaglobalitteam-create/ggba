@@ -154,7 +154,7 @@ export default function AdminMarketingPage() {
               required
               minLength={2}
               maxLength={160}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
               placeholder="Georgia student visa brochure"
             />
           </label>
@@ -163,7 +163,7 @@ export default function AdminMarketingPage() {
             <select
               name="category"
               required
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control form-select mt-1"
               defaultValue="BROCHURE"
             >
               {CATEGORIES.map((category) => (
@@ -178,7 +178,7 @@ export default function AdminMarketingPage() {
             <input
               name="country"
               maxLength={80}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
               placeholder="Georgia"
             />
           </label>
@@ -189,7 +189,7 @@ export default function AdminMarketingPage() {
               type="file"
               required
               accept=".pdf,.png,.jpg,.jpeg,.webp,.svg,.pptx,.docx"
-              className="mt-1 w-full rounded-lg border border-gray-300 bg-white text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#0F1B2D] file:px-3 file:py-2 file:text-white"
+              className="form-file mt-1"
             />
           </label>
           <label className="text-sm font-medium text-gray-700 md:col-span-2">
@@ -198,7 +198,7 @@ export default function AdminMarketingPage() {
               name="description"
               maxLength={1000}
               rows={2}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control form-textarea mt-1"
               placeholder="Short note on where agents should use this asset."
             />
           </label>
@@ -222,13 +222,13 @@ export default function AdminMarketingPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search assets"
-                className="w-full rounded-lg border-gray-300 pl-9 text-sm focus:border-[#C6A96A] focus:ring-[#C6A96A] sm:w-56"
+                className="form-control pl-9 sm:w-56"
               />
             </div>
             <select
               value={categoryFilter}
               onChange={(event) => setCategoryFilter(event.target.value)}
-              className="rounded-lg border-gray-300 text-sm focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control form-select w-auto"
             >
               <option value="ALL">All categories</option>
               {CATEGORIES.map((category) => (

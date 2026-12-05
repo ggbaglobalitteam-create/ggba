@@ -181,7 +181,7 @@ export default function AgentPaymentPage() {
                 setSelectedApplicationId(next);
                 applicationService.setCurrentApplicationId(next);
               }}
-              className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+              className="form-control form-select mt-1"
             >
               {applications.map((app) => (
                 <option key={app.id} value={app.id}>
@@ -216,7 +216,7 @@ export default function AgentPaymentPage() {
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleService(service.id)}
-                        className="mt-1 h-4 w-4 rounded border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A]"
+                        className="form-checkbox mt-1"
                       />
                       <div>
                         <p className="font-semibold text-gray-900">{service.label}</p>
@@ -237,7 +237,7 @@ export default function AgentPaymentPage() {
                       placeholder="Enter custom service"
                       value={otherServiceLabel}
                       onChange={(event) => setOtherServiceLabel(event.target.value)}
-                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#C6A96A]/40 focus:border-[#C6A96A]"
+                      className="form-control mt-1"
                     />
                   </div>
                   <div>
@@ -249,7 +249,7 @@ export default function AgentPaymentPage() {
                       placeholder="0.00"
                       value={otherServiceAmount}
                       onChange={(event) => setOtherServiceAmount(event.target.value)}
-                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#C6A96A]/40 focus:border-[#C6A96A]"
+                      className="form-control mt-1"
                     />
                   </div>
                 </div>
@@ -295,7 +295,7 @@ export default function AgentPaymentPage() {
           <h2 className="text-lg font-semibold text-gray-900 tracking-tight">Select Payment Method</h2>
           <div className="grid gap-4">
             <label className={`flex items-start p-5 border-2 rounded-xl cursor-pointer transition-all duration-200 ${method === "card" ? "border-[#C6A96A] bg-blue-50/10 shadow-[0_0_0_4px_rgba(24,144,255,0.05)] scale-[1.02]" : "border-gray-100 bg-white hover:border-gray-300 hover:shadow-sm"}`}>
-              <input type="radio" name="payment" onChange={() => setMethod("card")} checked={method === "card"} className="mt-2 mr-4 ml-1 w-4 h-4 border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A]" />
+              <input type="radio" name="payment" onChange={() => setMethod("card")} checked={method === "card"} className="form-checkbox mt-2 mr-4 ml-1" />
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shadow-inner">
                   <CreditCard className="w-6 h-6" />
@@ -307,7 +307,7 @@ export default function AgentPaymentPage() {
               </div>
             </label>
             <label className={`flex items-start p-5 border-2 rounded-xl cursor-pointer transition-all duration-200 ${method === "bank" ? "border-[#C6A96A] bg-blue-50/10 shadow-[0_0_0_4px_rgba(24,144,255,0.05)] scale-[1.02]" : "border-gray-100 bg-white hover:border-gray-300 hover:shadow-sm"}`}>
-              <input type="radio" name="payment" onChange={() => setMethod("bank")} checked={method === "bank"} className="mt-2 mr-4 ml-1 w-4 h-4 border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A]" />
+              <input type="radio" name="payment" onChange={() => setMethod("bank")} checked={method === "bank"} className="form-checkbox mt-2 mr-4 ml-1" />
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-teal-50 text-teal-600 rounded-xl flex items-center justify-center shadow-inner">
                   <Building2 className="w-6 h-6" />

@@ -46,15 +46,27 @@ export default function OrganizationsPage() {
     <form key={editing?.id || "create"} onSubmit={save} className="grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-2">
       <h2 className="font-semibold md:col-span-2">{editing ? "Edit organization" : "Add organization"}</h2>
       <input name="id" type="hidden" value={editing?.id || ""} />
-      <label>Type <select name="kind" defaultValue={editing?.kind || "INSTITUTION"} disabled={!!editing}>
-        <option value="INSTITUTION">Institution</option><option value="PARTNER">Trusted partner</option>
-      </select></label>
-      <label>Name <input name="name" required defaultValue={editing?.name} className="block rounded border" /></label>
-      <label>Country <input name="country" required defaultValue={editing?.country} className="block rounded border" /></label>
-      <label>Website <input name="website" type="url" defaultValue={editing?.website || ""} className="block rounded border" /></label>
-      <label>Description <textarea name="description" defaultValue={editing?.description || ""} className="block w-full rounded border" /></label>
-      <label>Image <input name="image" type="file" accept="image/png,image/jpeg,image/webp" className="block" /></label>
-      <label><input name="published" type="checkbox" defaultChecked={editing?.published} /> Publish to directory</label>
+      <label className="block text-sm font-medium text-gray-700">Type
+        <select name="kind" defaultValue={editing?.kind || "INSTITUTION"} disabled={!!editing} className="form-control form-select mt-1">
+          <option value="INSTITUTION">Institution</option><option value="PARTNER">Trusted partner</option>
+        </select>
+      </label>
+      <label className="block text-sm font-medium text-gray-700">Name
+        <input name="name" required defaultValue={editing?.name} className="form-control mt-1" />
+      </label>
+      <label className="block text-sm font-medium text-gray-700">Country
+        <input name="country" required defaultValue={editing?.country} className="form-control mt-1" />
+      </label>
+      <label className="block text-sm font-medium text-gray-700">Website
+        <input name="website" type="url" defaultValue={editing?.website || ""} className="form-control mt-1" />
+      </label>
+      <label className="block text-sm font-medium text-gray-700">Description
+        <textarea name="description" defaultValue={editing?.description || ""} className="form-control form-textarea mt-1" />
+      </label>
+      <label className="block text-sm font-medium text-gray-700">Image
+        <input name="image" type="file" accept="image/png,image/jpeg,image/webp" className="form-file mt-1" />
+      </label>
+      <label className="flex items-center gap-2 text-sm text-gray-700"><input name="published" type="checkbox" className="form-checkbox" defaultChecked={editing?.published} /> Publish to directory</label>
       <div className="flex gap-2"><Button type="submit" disabled={busy}>Save organization</Button>
         {editing && <Button onClick={() => setEditing(undefined)}>Cancel edit</Button>}</div>
     </form>
@@ -66,8 +78,10 @@ export default function OrganizationsPage() {
       <p>{item.kind === "INSTITUTION" ? "Institution" : "Trusted partner"} · {item.published ? "Published" : "Draft"}</p>
       {item.kind === "INSTITUTION" && <form onSubmit={(event) => save(event, true)} className="flex flex-wrap items-center gap-3">
         <input type="hidden" name="id" value={item.id} />
-        <label>Member email <input name="email" type="email" required className="rounded border" /></label>
-        <label><input name="remove" type="checkbox" /> Remove access</label>
+        <label className="block text-sm font-medium text-gray-700">Member email
+          <input name="email" type="email" required className="form-control mt-1" />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-gray-700"><input name="remove" type="checkbox" className="form-checkbox" /> Remove access</label>
         <Button type="submit" disabled={busy}>Update membership</Button>
       </form>}
       {item.members.length > 0 && <p className="text-sm">Members: {item.members.map((member) => member.user.email).join(", ")}</p>}

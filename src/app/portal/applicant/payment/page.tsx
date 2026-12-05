@@ -190,7 +190,7 @@ export default function PaymentPage() {
                                                 type="checkbox"
                                                 checked={checked}
                                                 onChange={() => toggleService(service.id)}
-                                                className="mt-1 h-4 w-4 rounded border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A]"
+                                                className="form-checkbox mt-1"
                                             />
                                             <div>
                                                 <p className="font-semibold text-gray-900">{service.label}</p>
@@ -216,7 +216,7 @@ export default function PaymentPage() {
                                             placeholder="Enter custom service"
                                             value={otherServiceLabel}
                                             onChange={(event) => setOtherServiceLabel(event.target.value)}
-                                            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#C6A96A]/40 focus:border-[#C6A96A]"
+                                            className="form-control mt-1"
                                         />
                                     </div>
                                     <div>
@@ -231,7 +231,7 @@ export default function PaymentPage() {
                                             placeholder="0.00"
                                             value={otherServiceAmount}
                                             onChange={(event) => setOtherServiceAmount(event.target.value)}
-                                            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#C6A96A]/40 focus:border-[#C6A96A]"
+                                            className="form-control mt-1"
                                         />
                                     </div>
                                 </div>
@@ -287,7 +287,7 @@ export default function PaymentPage() {
                                 : 'border-gray-100 bg-white hover:border-gray-300 hover:shadow-sm'
                             }
             `}>
-                            <input type="radio" name="payment" onChange={() => setMethod('card')} checked={method === 'card'} className="mt-2 mr-4 ml-1 w-4 h-4 border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A] transition-all" />
+                            <input type="radio" name="payment" onChange={() => setMethod('card')} checked={method === 'card'} className="form-checkbox mt-2 mr-4 ml-1" />
                             <div className="flex items-center gap-4">
                                 <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shadow-inner">
                                     <CreditCard className="w-6 h-6" />
@@ -306,7 +306,7 @@ export default function PaymentPage() {
                                 : 'border-gray-100 bg-white hover:border-gray-300 hover:shadow-sm'
                             }
             `}>
-                            <input type="radio" name="payment" onChange={() => setMethod('bank')} checked={method === 'bank'} className="mt-2 mr-4 ml-1 w-4 h-4 border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A] transition-all" />
+                            <input type="radio" name="payment" onChange={() => setMethod('bank')} checked={method === 'bank'} className="form-checkbox mt-2 mr-4 ml-1" />
                             <div className="flex items-center gap-4">
                                 <div className="w-12 h-12 bg-teal-50 text-teal-600 rounded-xl flex items-center justify-center shadow-inner">
                                     <Building2 className="w-6 h-6" />

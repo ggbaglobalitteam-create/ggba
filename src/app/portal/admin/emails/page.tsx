@@ -495,7 +495,7 @@ export default function AdminEmailBroadcastPage() {
                   <select
                     value={audience}
                     onChange={(e) => setAudience(e.target.value as AudienceType)}
-                    className="w-full text-sm border-slate-300 rounded-md shadow-sm focus:border-[#0F1B2D] focus:ring-[#0F1B2D] bg-white py-2"
+                    className="form-control form-select py-2"
                   >
                     <option value="ALL_USERS">🌐 All Platform Users (Agents & Applicants - Excl. Admins)</option>
                     <option value="ALL_AGENTS">👥 All Registered Agents</option>
@@ -513,7 +513,7 @@ export default function AdminEmailBroadcastPage() {
                   <select
                     value={selectedTemplateId}
                     onChange={handleTemplateSelectChange}
-                    className="w-full text-sm border-slate-300 rounded-md shadow-sm focus:border-[#0F1B2D] focus:ring-[#0F1B2D] bg-white py-2"
+                    className="form-control form-select py-2"
                   >
                     <option value="" disabled>
                       Choose a template...
@@ -553,7 +553,7 @@ export default function AdminEmailBroadcastPage() {
                     value={customEmails}
                     onChange={(e) => setCustomEmails(e.target.value)}
                     placeholder="agent1@agency.com, agent2@partner.com, client@domain.com"
-                    className="w-full text-sm border-slate-300 rounded-md font-mono focus:border-[#0F1B2D] focus:ring-[#0F1B2D]"
+                    className="form-control form-textarea text-sm font-mono"
                   />
                 </div>
               )}
@@ -568,7 +568,7 @@ export default function AdminEmailBroadcastPage() {
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="e.g. [GGBA Global] Important Operational & Policy Update"
-                  className="w-full text-sm border-slate-300 rounded-md shadow-sm font-medium focus:border-[#0F1B2D] focus:ring-[#0F1B2D] px-3 py-2"
+                  className="form-control font-medium"
                 />
               </div>
 
@@ -612,7 +612,7 @@ export default function AdminEmailBroadcastPage() {
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                   placeholder="Dear {{name}}, ..."
-                  className="w-full text-sm border-slate-300 rounded-md shadow-sm focus:border-[#0F1B2D] focus:ring-[#0F1B2D] leading-relaxed p-3.5"
+                  className="form-control form-textarea"
                 />
               </div>
 
@@ -627,7 +627,7 @@ export default function AdminEmailBroadcastPage() {
                     value={actionText}
                     onChange={(e) => setActionText(e.target.value)}
                     placeholder="e.g. Review in Agent Portal"
-                    className="w-full text-xs border-slate-300 rounded-md focus:border-[#0F1B2D] focus:ring-[#0F1B2D] px-2.5 py-1.5"
+                    className="form-control text-xs"
                   />
                 </div>
                 <div>
@@ -639,7 +639,7 @@ export default function AdminEmailBroadcastPage() {
                     value={actionUrl}
                     onChange={(e) => setActionUrl(e.target.value)}
                     placeholder="e.g. {{portalUrl}}/portal/agent/dashboard"
-                    className="w-full text-xs border-slate-300 rounded-md focus:border-[#0F1B2D] focus:ring-[#0F1B2D] px-2.5 py-1.5 font-mono"
+                    className="form-control text-xs font-mono"
                   />
                 </div>
               </div>
@@ -774,7 +774,7 @@ export default function AdminEmailBroadcastPage() {
                   value={templateSearch}
                   onChange={(e) => setTemplateSearch(e.target.value)}
                   placeholder="Search templates..."
-                  className="w-full text-xs pl-9 pr-3 py-2 border-slate-300 rounded-md"
+                  className="form-control pl-9 text-xs"
                 />
               </div>
 
@@ -1038,7 +1038,7 @@ export default function AdminEmailBroadcastPage() {
                   value={newTemplateName}
                   onChange={(e) => setNewTemplateName(e.target.value)}
                   placeholder="e.g. Monthly Visa Quota Announcement"
-                  className="w-full text-xs border-slate-300 rounded-md px-3 py-2"
+                  className="form-control text-xs"
                 />
               </div>
 
@@ -1049,7 +1049,7 @@ export default function AdminEmailBroadcastPage() {
                 <select
                   value={newTemplateCategory}
                   onChange={(e) => setNewTemplateCategory(e.target.value as EmailTemplate["category"])}
-                  className="w-full text-xs border-slate-300 rounded-md py-1.5"
+                  className="form-control form-select text-xs py-1.5"
                 >
                   <option value="ANNOUNCEMENT">Announcement</option>
                   <option value="REMINDER">Reminder</option>
@@ -1068,7 +1068,7 @@ export default function AdminEmailBroadcastPage() {
                   value={newTemplateSubject}
                   onChange={(e) => setNewTemplateSubject(e.target.value)}
                   placeholder="e.g. Important Update Regarding Your Account"
-                  className="w-full text-xs border-slate-300 rounded-md px-3 py-2 font-medium"
+                  className="form-control text-xs font-medium"
                 />
               </div>
 
@@ -1081,7 +1081,7 @@ export default function AdminEmailBroadcastPage() {
                   value={newTemplateBody}
                   onChange={(e) => setNewTemplateBody(e.target.value)}
                   placeholder="Write email body with {{firstName}}, {{companyName}}, etc."
-                  className="w-full text-xs border-slate-300 rounded-md p-3 leading-relaxed"
+                  className="form-control form-textarea text-xs"
                 />
               </div>
             </div>
@@ -1180,7 +1180,7 @@ export default function AdminEmailBroadcastPage() {
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full text-xs border-slate-300 rounded-md px-3 py-2"
+                  className="form-control text-xs"
                 />
               </div>
 
@@ -1191,7 +1191,7 @@ export default function AdminEmailBroadcastPage() {
                 <select
                   value={editCategory}
                   onChange={(e) => setEditCategory(e.target.value as EmailTemplate["category"])}
-                  className="w-full text-xs border-slate-300 rounded-md py-1.5"
+                  className="form-control form-select text-xs py-1.5"
                 >
                   <option value="ANNOUNCEMENT">Announcement</option>
                   <option value="REMINDER">Reminder</option>
@@ -1209,7 +1209,7 @@ export default function AdminEmailBroadcastPage() {
                   type="text"
                   value={editSubject}
                   onChange={(e) => setEditSubject(e.target.value)}
-                  className="w-full text-xs border-slate-300 rounded-md px-3 py-2 font-medium"
+                  className="form-control text-xs font-medium"
                 />
               </div>
 
@@ -1221,7 +1221,7 @@ export default function AdminEmailBroadcastPage() {
                   rows={8}
                   value={editBody}
                   onChange={(e) => setEditBody(e.target.value)}
-                  className="w-full text-xs border-slate-300 rounded-md p-3 leading-relaxed"
+                  className="form-control form-textarea text-xs"
                 />
               </div>
             </div>

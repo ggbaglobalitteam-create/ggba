@@ -179,7 +179,7 @@ export default function UploadDocumentsPage() {
                             <select
                                 value={selectedApplicationId || ''}
                                 onChange={(e) => setSelectedApplicationId(e.target.value)}
-                                className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                                className="form-control form-select mt-1"
                             >
                                 {applications.map((app) => {
                                     const submitted = Boolean(

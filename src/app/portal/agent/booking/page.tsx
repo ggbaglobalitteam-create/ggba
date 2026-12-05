@@ -94,7 +94,7 @@ export default function AgentBookingPage() {
                 setSelectedApplicationId(next);
                 applicationService.setCurrentApplicationId(next);
               }}
-              className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+              className="form-control form-select mt-1"
             >
               {applications.map((app) => (
                 <option key={app.id} value={app.id}>
@@ -124,7 +124,7 @@ export default function AgentBookingPage() {
               setSelectedApplicationId(next);
               applicationService.setCurrentApplicationId(next);
             }}
-            className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white"
+            className="form-control form-select mt-1"
           >
             {applications.map((app) => (
               <option key={app.id} value={app.id}>

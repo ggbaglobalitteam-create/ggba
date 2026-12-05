@@ -24,14 +24,9 @@ export function Input({ label, error, icon, className = '', id, ...props }: Inpu
                 )}
                 <input
                     id={inputId}
-                    className={`
-            block w-full text-gray-900 placeholder-gray-400 border border-gray-300 rounded-xl px-4 py-2.5 text-sm shadow-sm transition-all
-            focus:outline-none focus:border-[#C6A96A] focus:ring-[3px] focus:ring-[#C6A96A]/20
-            disabled:bg-[#F6F8FB] disabled:text-gray-500 disabled:cursor-not-allowed
-            ${icon && 'pl-10'}
-            ${error ? 'border-rose-300 text-rose-900 placeholder-rose-300 focus:border-rose-500 focus:ring-rose-500/20' : ''}
-            ${className}
-          `}
+                    className={`form-control ${icon ? 'pl-10' : ''} ${
+                        error ? 'border-rose-300 text-rose-900 placeholder-rose-300 focus:border-rose-500 focus:ring-rose-500/20' : ''
+                    } ${className}`}
                     {...props}
                 />
             </div>

@@ -1,6 +1,6 @@
 import Hero from "@/components/sections/Hero";
 import GlobalNetwork from "@/components/sections/GlobalNetwork";
-import ActionCards from "@/components/sections/ActionCards";
+import GlobalEventsSection from "@/components/sections/GlobalEventsSection";
 import WhyChooseUs from "@/components/sections/WhyChooseUs";
 import InstitutionsBanner from "@/components/sections/Institutionsbanner";
 import InstagramFeed from "@/components/sections/InstagramFeed";
@@ -13,7 +13,7 @@ export default function Home() {
         <GlobalNetwork />
       </div>
       <div className="-mt-4">
-        <ActionCards />
+        <GlobalEventsSection />
       </div>
       <div className="-mt-4">
         <WhyChooseUs />

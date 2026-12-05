@@ -222,7 +222,7 @@ export default function AdminApplicationsPage() {
                         <select
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value)}
-                            className="flex-1 sm:w-40 rounded-lg border-gray-200 shadow-sm focus:border-[#C6A96A] focus:ring-[#C6A96A] text-sm font-semibold bg-white px-3 py-2.5 text-gray-600 outline-none hover:border-gray-300 transition-colors"
+                            className="form-control form-select flex-1 sm:w-40"
                         >
                             <option value="all">All Statuses</option>
                             <option value="pending">Pending</option>
@@ -234,7 +234,7 @@ export default function AdminApplicationsPage() {
                         <select
                             value={purposeFilter}
                             onChange={(e) => setPurposeFilter(e.target.value)}
-                            className="flex-1 sm:w-40 rounded-lg border-gray-200 shadow-sm focus:border-[#C6A96A] focus:ring-[#C6A96A] text-sm font-semibold bg-white px-3 py-2.5 text-gray-600 outline-none hover:border-gray-300 transition-colors"
+                            className="form-control form-select flex-1 sm:w-40"
                         >
                             <option value="all">All Types</option>
                             {purposeOptions.map((purpose) => (

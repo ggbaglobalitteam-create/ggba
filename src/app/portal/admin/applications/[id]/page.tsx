@@ -786,7 +786,7 @@ export default function AdminApplicationDetailPage({ params }: { params: { id: s
                 <select
                   value={requestSubject}
                   onChange={(e) => setRequestSubject(e.target.value)}
-                  className="w-full rounded-xl border border-gray-300 shadow-sm focus:border-[#C6A96A] focus:ring-[#C6A96A] sm:text-sm p-3 bg-white transition-colors"
+                  className="form-control form-select"
                 >
                   {REQUEST_INFO_SUBJECT_OPTIONS.map((item) => (
                     <option key={item} value={item}>
@@ -801,7 +801,7 @@ export default function AdminApplicationDetailPage({ params }: { params: { id: s
                   value={requestMessage}
                   onChange={(e) => setRequestMessage(e.target.value)}
                   rows={5}
-                  className="w-full rounded-xl border-gray-300 shadow-sm focus:border-[#C6A96A] focus:ring-[#C6A96A] sm:text-sm p-4 resize-none bg-[#F6F8FB] focus:bg-white transition-colors leading-relaxed"
+                  className="form-control form-textarea"
                   placeholder="Type your message here..."
                 ></textarea>
               </div>
@@ -811,7 +811,7 @@ export default function AdminApplicationDetailPage({ params }: { params: { id: s
                   type="file"
                   accept="application/pdf"
                   onChange={(e) => onDecisionLetterChange(e, 'request')}
-                  className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white"
+                  className="form-control"
                 />
                 {requestInfoLetterFile && (
                   <p className="text-xs text-gray-500 font-medium">Selected: {requestInfoLetterFile.name}</p>
@@ -869,7 +869,7 @@ export default function AdminApplicationDetailPage({ params }: { params: { id: s
                   type="file"
                   accept="application/pdf"
                   onChange={(e) => onDecisionLetterChange(e, 'accept')}
-                  className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white"
+                  className="form-control"
                 />
                 {acceptLetterFile && (
                   <p className="text-xs text-gray-500 font-medium px-1">Selected: {acceptLetterFile.name}</p>
@@ -936,7 +936,7 @@ export default function AdminApplicationDetailPage({ params }: { params: { id: s
                   type="file"
                   accept="application/pdf"
                   onChange={(e) => onDecisionLetterChange(e, 'reject')}
-                  className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white"
+                  className="form-control"
                 />
                 {rejectLetterFile && (
                   <p className="text-xs text-gray-500 font-medium px-1">Selected: {rejectLetterFile.name}</p>

@@ -60,22 +60,30 @@ export default function AdminWhatsAppPage() {
       {!data && !error && <p role="status">Loading WhatsApp history…</p>}
       <form onSubmit={saveTemplate} className="grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-2">
         <h2 className="font-semibold md:col-span-2">Synchronize a Meta template</h2>
-        <label>Local name <input name="name" required className="block w-full rounded border" /></label>
-        <label>Meta template name <input name="metaTemplateName" required className="block w-full rounded border" /></label>
-        <label>Language <input name="language" defaultValue="en" required className="block w-full rounded border" /></label>
-        <label>Variables, in order <input name="variables" placeholder="firstName, portalUrl" className="block w-full rounded border" /></label>
-        <label><input name="isSystem" type="checkbox" /> Use for transactional events</label>
+        <label className="block text-sm font-medium text-gray-700">Local name
+          <input name="name" required className="form-control mt-1" />
+        </label>
+        <label className="block text-sm font-medium text-gray-700">Meta template name
+          <input name="metaTemplateName" required className="form-control mt-1" />
+        </label>
+        <label className="block text-sm font-medium text-gray-700">Language
+          <input name="language" defaultValue="en" required className="form-control mt-1" />
+        </label>
+        <label className="block text-sm font-medium text-gray-700">Variables, in order
+          <input name="variables" placeholder="firstName, portalUrl" className="form-control mt-1" />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-gray-700"><input name="isSystem" type="checkbox" className="form-checkbox" /> Use for transactional events</label>
         <Button type="submit" disabled={busy}>Synchronize template</Button>
       </form>
       <section className="space-y-3 rounded-xl border bg-white p-5">
         <h2 className="font-semibold">New campaign</h2>
-        <label className="block">Approved template <select value={templateId} onChange={(event) => { setTemplateId(event.target.value); setPreview(undefined); }}>
+        <label className="block text-sm font-medium text-gray-700">Approved template <select value={templateId} onChange={(event) => { setTemplateId(event.target.value); setPreview(undefined); }} className="form-control form-select mt-1">
           <option value="">Choose template</option>
           {data?.templates.filter((item) => item.approvalStatus === "APPROVED").map((item) => (
             <option key={item.id} value={item.id}>{item.name} · {item.language} · {item.category}</option>
           ))}
         </select></label>
-        <label className="block">Audience <select value={audience} onChange={(event) => { setAudience(event.target.value); setPreview(undefined); }}>
+        <label className="block text-sm font-medium text-gray-700">Audience <select value={audience} onChange={(event) => { setAudience(event.target.value); setPreview(undefined); }} className="form-control form-select mt-1">
           <option value="APPROVED_AGENTS">Approved agents</option><option value="ALL_AGENTS">All agents</option>
           <option value="ALL_APPLICANTS">All applicants</option>
         </select></label>

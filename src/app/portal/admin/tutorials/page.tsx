@@ -231,7 +231,7 @@ export default function AdminTutorialsPage() {
               maxLength={160}
               value={form.title}
               onChange={(event) => updateField("title", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
               placeholder="How to register as an applicant"
             />
           </label>
@@ -243,7 +243,7 @@ export default function AdminTutorialsPage() {
               rows={2}
               value={form.description}
               onChange={(event) => updateField("description", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control form-textarea mt-1"
             />
           </label>
 
@@ -257,7 +257,7 @@ export default function AdminTutorialsPage() {
                     name="source"
                     checked={form.source === source}
                     onChange={() => updateField("source", source)}
-                    className="border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A]"
+                    className="form-checkbox"
                   />
                   {source === "UPLOAD" ? "Upload a video file" : "YouTube URL"}
                 </label>
@@ -272,7 +272,7 @@ export default function AdminTutorialsPage() {
                 ref={fileRef}
                 type="file"
                 accept="video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.webm,.mov,.m4v,.ogg"
-                className="mt-1 w-full rounded-lg border border-gray-300 bg-white text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#0F1B2D] file:px-3 file:py-2 file:text-white"
+                className="form-file mt-1"
               />
             </label>
           ) : (
@@ -282,7 +282,7 @@ export default function AdminTutorialsPage() {
                 required
                 value={form.youtubeUrl}
                 onChange={(event) => updateField("youtubeUrl", event.target.value)}
-                className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+                className="form-control mt-1"
                 placeholder="https://www.youtube.com/watch?v=..."
               />
             </label>
@@ -297,7 +297,7 @@ export default function AdminTutorialsPage() {
                     type="checkbox"
                     checked={form.roles.includes(role)}
                     onChange={() => toggleInList("roles", role)}
-                    className="rounded border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A]"
+                    className="form-checkbox"
                   />
                   {role.charAt(0) + role.slice(1).toLowerCase()}
                 </label>
@@ -314,7 +314,7 @@ export default function AdminTutorialsPage() {
                     type="checkbox"
                     checked={form.placements.includes(placement)}
                     onChange={() => toggleInList("placements", placement)}
-                    className="rounded border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A]"
+                    className="form-checkbox"
                   />
                   {PLACEMENT_LABELS[placement]}
                 </label>
@@ -328,7 +328,7 @@ export default function AdminTutorialsPage() {
               rows={3}
               value={form.chapters}
               onChange={(event) => updateField("chapters", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control form-textarea mt-1"
               placeholder={"Choose a gateway\nComplete each step\nSave and submit"}
             />
           </label>
@@ -341,7 +341,7 @@ export default function AdminTutorialsPage() {
               max={240}
               value={form.durationMinutes}
               onChange={(event) => updateField("durationMinutes", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
             />
           </label>
 
@@ -353,7 +353,7 @@ export default function AdminTutorialsPage() {
               max={10000}
               value={form.sortOrder}
               onChange={(event) => updateField("sortOrder", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
             />
           </label>
 
@@ -362,7 +362,7 @@ export default function AdminTutorialsPage() {
               type="checkbox"
               checked={form.isPublished}
               onChange={(event) => updateField("isPublished", event.target.checked)}
-              className="rounded border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-checkbox"
             />
             Published
           </label>
@@ -387,13 +387,13 @@ export default function AdminTutorialsPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search tutorials"
-                className="w-full rounded-lg border-gray-300 pl-9 text-sm focus:border-[#C6A96A] focus:ring-[#C6A96A] sm:w-56"
+                className="form-control pl-9 sm:w-56"
               />
             </div>
             <select
               value={placementFilter}
               onChange={(event) => setPlacementFilter(event.target.value)}
-              className="rounded-lg border-gray-300 text-sm focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control form-select w-auto"
             >
               <option value="ALL">All placements</option>
               {TUTORIAL_PLACEMENTS.map((placement) => (

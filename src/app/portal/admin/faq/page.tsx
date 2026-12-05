@@ -229,7 +229,7 @@ export default function AdminFaqPage() {
               maxLength={200}
               value={form.question}
               onChange={(event) => updateField("question", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
               placeholder="How do I track my application?"
             />
           </label>
@@ -243,7 +243,7 @@ export default function AdminFaqPage() {
               rows={4}
               value={form.answer}
               onChange={(event) => updateField("answer", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control form-textarea mt-1"
               placeholder="Give a clear answer with the steps the user should take."
             />
           </label>
@@ -253,7 +253,7 @@ export default function AdminFaqPage() {
             <select
               value={form.audience}
               onChange={(event) => updateField("audience", event.target.value as FaqAudience)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control form-select mt-1"
             >
               {FAQ_AUDIENCES.map((audience) => (
                 <option key={audience} value={audience}>
@@ -270,7 +270,7 @@ export default function AdminFaqPage() {
               maxLength={40}
               value={form.category}
               onChange={(event) => updateField("category", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
               placeholder="VISA, DOCUMENTS, PORTAL…"
             />
           </label>
@@ -280,7 +280,7 @@ export default function AdminFaqPage() {
             <input
               value={form.keywords}
               onChange={(event) => updateField("keywords", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
               placeholder="visa, status, track"
             />
           </label>
@@ -293,7 +293,7 @@ export default function AdminFaqPage() {
               max={10000}
               value={form.sortOrder}
               onChange={(event) => updateField("sortOrder", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control mt-1"
             />
           </label>
 
@@ -303,7 +303,7 @@ export default function AdminFaqPage() {
               rows={3}
               value={form.links}
               onChange={(event) => updateField("links", event.target.value)}
-              className="mt-1 w-full rounded-lg border-gray-300 focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control form-textarea mt-1"
               placeholder={'Application status | /portal/applicant/status'}
             />
           </label>
@@ -313,7 +313,7 @@ export default function AdminFaqPage() {
               type="checkbox"
               checked={form.isPublished}
               onChange={(event) => updateField("isPublished", event.target.checked)}
-              className="rounded border-gray-300 text-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-checkbox"
             />
             Published (visible in the assistant)
           </label>
@@ -338,13 +338,13 @@ export default function AdminFaqPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search questions"
-                className="w-full rounded-lg border-gray-300 pl-9 text-sm focus:border-[#C6A96A] focus:ring-[#C6A96A] sm:w-56"
+                className="form-control pl-9 sm:w-56"
               />
             </div>
             <select
               value={audienceFilter}
               onChange={(event) => setAudienceFilter(event.target.value)}
-              className="rounded-lg border-gray-300 text-sm focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+              className="form-control form-select w-auto"
             >
               <option value="ALL">All audiences</option>
               {FAQ_AUDIENCES.map((audience) => (
