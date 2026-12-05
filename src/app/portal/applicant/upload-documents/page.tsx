@@ -118,7 +118,7 @@ export default function UploadDocumentsPage() {
                 fileSize: file.size,
                 file,
             }, selectedApplicationId);
-            const nextDocs = { ...docsState, [docId]: newDoc as any };
+            const nextDocs = { ...docsState, [docId]: newDoc };
             setDocsState(nextDocs);
 
             const requiredDocs = (visaConfig?.documentsRequired ?? []).filter(d => d.required);

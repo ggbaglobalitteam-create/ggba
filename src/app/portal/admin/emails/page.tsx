@@ -6,19 +6,14 @@ import {
   Send,
   FileText,
   History,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
-  Copy,
   Plus,
   Trash2,
   Eye,
   RefreshCw,
   Search,
-  Filter,
-  Check,
   ChevronRight,
-  ExternalLink,
   Edit,
 } from "lucide-react";
 import { Card } from "@/components/portal/Card";
@@ -64,7 +59,7 @@ export default function AdminEmailBroadcastPage() {
   // Templates & Logs
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [logs, setLogs] = useState<BroadcastLog[]>([]);
-  const [isLoadingTemplates, setIsLoadingTemplates] = useState(true);
+  const [, setIsLoadingTemplates] = useState(true);
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
 
   // Composer State
@@ -221,8 +216,8 @@ export default function AdminEmailBroadcastPage() {
         type: "success",
         message: data.message || "Test email dispatched successfully to admin inbox!",
       });
-    } catch (err: any) {
-      setFeedback({ type: "error", message: err.message || "Failed to send test email" });
+    } catch (err: unknown) {
+      setFeedback({ type: "error", message: err instanceof Error ? err.message : "Failed to send test email" });
     } finally {
       setIsSendingTest(false);
     }
@@ -259,8 +254,8 @@ export default function AdminEmailBroadcastPage() {
         message: data.message || `Broadcast completed successfully! Sent ${data.sentCount} emails.`,
       });
       loadLogs();
-    } catch (err: any) {
-      setFeedback({ type: "error", message: err.message || "Failed to send bulk broadcast" });
+    } catch (err: unknown) {
+      setFeedback({ type: "error", message: err instanceof Error ? err.message : "Failed to send bulk broadcast" });
     } finally {
       setIsSending(false);
     }
@@ -370,13 +365,13 @@ export default function AdminEmailBroadcastPage() {
   };
 
   const renderedPreviewSubject = useMemo(() => {
-    return (subject || "[Enter Subject Line]").replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => (previewData as any)[k] || "");
+    return (subject || "[Enter Subject Line]").replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => (previewData as Record<string, string>)[k] || "");
   }, [subject]);
 
   const renderedPreviewBody = useMemo(() => {
     const raw = (body || "Type your message on the left or pick a template to preview the email.").replace(
       /\{\{\s*(\w+)\s*\}\}/g,
-      (_, k) => (previewData as any)[k] || ""
+      (_, k) => (previewData as Record<string, string>)[k] || ""
     );
     return raw;
   }, [body]);
@@ -1053,7 +1048,7 @@ export default function AdminEmailBroadcastPage() {
                 </label>
                 <select
                   value={newTemplateCategory}
-                  onChange={(e) => setNewTemplateCategory(e.target.value as any)}
+                  onChange={(e) => setNewTemplateCategory(e.target.value as EmailTemplate["category"])}
                   className="w-full text-xs border-slate-300 rounded-md py-1.5"
                 >
                   <option value="ANNOUNCEMENT">Announcement</option>
@@ -1195,7 +1190,7 @@ export default function AdminEmailBroadcastPage() {
                 </label>
                 <select
                   value={editCategory}
-                  onChange={(e) => setEditCategory(e.target.value as any)}
+                  onChange={(e) => setEditCategory(e.target.value as EmailTemplate["category"])}
                   className="w-full text-xs border-slate-300 rounded-md py-1.5"
                 >
                   <option value="ANNOUNCEMENT">Announcement</option>

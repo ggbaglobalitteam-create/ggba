@@ -1,24 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Globe, Clock, ShieldCheck, ArrowRight, CheckCircle2, Plus, Minus, GraduationCap, Stethoscope, MapPin, TrendingUp, AlertCircle, Calendar, Info } from "lucide-react";
-import Link from "next/link";
+import { CheckCircle2, Plus, Minus, AlertCircle, Calendar, Info } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import ActionCards from "@/components/sections/ActionCards";
 
 /* ── DATA ── */
-
-const whyUs = [
-    { icon: GraduationCap, title: "EU-Recognized Degree", desc: "Georgian MBBS degrees are globally recognized, opening doors to practice across multiple countries." },
-    { icon: Clock, title: "Affordable Education", desc: "Significantly lower tuition and living costs compared to private medical colleges in India." },
-    { icon: ShieldCheck, title: "English-Medium Instruction", desc: "All coursework is in English, easing the transition and preparation for international licensing exams." },
-];
-
-const additionalItems = [
-    { icon: Stethoscope, title: "Book a Counselling Session", desc: "Speak with our experts about your post-MBBS options and eligibility.", action: "Book now", href: "/pages/contact", isLink: true },
-    { icon: TrendingUp, title: "Track Your Exam Prep", desc: "Stay on top of your FMGE/NEXT preparation milestones.", action: "Track now", href: "#", isLink: false },
-    { icon: MapPin, title: "Find a Coaching Centre", desc: "Locate FMGE/NEET-PG coaching centres near you.", action: "Find now", href: "/pages/contact", isLink: true },
-];
 
 const infoCards = [
     {
@@ -99,14 +86,6 @@ const returnSteps = [
     "Register with the State Medical Council",
     "Practice as a general physician",
     "Prepare for NEET-PG for specialization",
-];
-
-const europeSteps = [
-    "Verify degree recognition in your target EU country",
-    "Achieve required language proficiency (B2/C1 level — German, French, etc.)",
-    "Complete credential evaluation with local medical authority",
-    "Clear any country-specific licensing examinations (knowledge, clinical skills)",
-    "Apply for residency or specialist training programs",
 ];
 
 /* ── ACCORDION ITEM ── */
@@ -388,18 +367,6 @@ function TabEarnings() {
     );
 }
 
-function TabFAQ() {
-    return (
-        <motion.div key="faq" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.3 }}>
-            <div className="rounded-2xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-200 px-8">
-                {faqSteps.map((step, i) => (
-                    <AccordionItem key={i} step={step} index={i} />
-                ))}
-            </div>
-        </motion.div>
-    );
-}
-
 /* ── PAGE ── */
 export default function CareerPathways() {
     const [activeTab, setActiveTab] = useState("india");
@@ -546,7 +513,7 @@ export default function CareerPathways() {
                     >
                         <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-1">Overview for Indian Medical Graduates</p>
                         <p className="text-slate-400 text-sm leading-relaxed max-w-md">
-                            Completing an MBBS in Georgia opens several pathways for Indian students. However, it's important to understand that options vary based on licensing requirements, language proficiency, and additional qualifications.
+                            Completing an MBBS in Georgia opens several pathways for Indian students. However, it&apos;s important to understand that options vary based on licensing requirements, language proficiency, and additional qualifications.
                         </p>
                     </motion.div>
                 </div>

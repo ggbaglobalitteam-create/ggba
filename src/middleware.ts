@@ -7,8 +7,25 @@ const PUBLIC_PORTAL_PATHS = new Set([
   "/portal/login",
   "/portal/register",
   "/portal/verify-otp",
+  "/portal/reset-password",
 ]);
+
+// Role-scoped portal areas. Shared authenticated areas (assignments, tutorials,
+// institution) are intentionally not listed and are guarded by their APIs.
+const ROLE_AREA: Record<string, "applicant" | "agent" | "admin"> = {
+  admin: "admin",
+  agent: "agent",
+  applicant: "applicant",
+};
+
 const authSecret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET;
+
+function tokenRole(token: unknown): "applicant" | "agent" | "admin" {
+  const raw = typeof (token as { role?: unknown })?.role === "string"
+    ? (token as { role: string }).role.toLowerCase()
+    : "";
+  return raw === "admin" || raw === "agent" ? raw : "applicant";
+}
 
 async function getAuthToken(req: NextRequest) {
   const forwardedProto = req.headers.get("x-forwarded-proto");
@@ -37,16 +54,21 @@ export default async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  const role = tokenRole(token);
+
   // If user lands on /portal, send to role dashboard
   if (path === "/portal") {
-    const roleCandidate = typeof (token as { role?: unknown }).role === "string"
-      ? (token as { role?: string }).role!.toLowerCase()
-      : "";
-    const role = roleCandidate === "applicant" || roleCandidate === "agent" || roleCandidate === "admin"
-      ? roleCandidate
-      : "applicant";
     const url = nextUrl.clone();
     url.pathname = `/portal/${role}/dashboard`;
+    return NextResponse.redirect(url);
+  }
+
+  // Keep users inside the portal area for their role.
+  const requiredRole = ROLE_AREA[path.split("/")[2] ?? ""];
+  if (requiredRole && requiredRole !== role) {
+    const url = nextUrl.clone();
+    url.pathname = `/portal/${role}/dashboard`;
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

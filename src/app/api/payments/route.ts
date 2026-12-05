@@ -27,6 +27,10 @@ export async function POST(req: Request) {
   const app = await prisma.application.findUnique({ where: { id: parsed.data.applicationId } });
   if (!app) return jsonError(404, "Not found", "NOT_FOUND");
   if (role === "APPLICANT" && app.applicantId !== userId) return jsonError(403, "Forbidden", "FORBIDDEN");
+  if (role === "AGENT") {
+    const agent = await prisma.agent.findUnique({ where: { userId }, select: { id: true } });
+    if (!agent || app.agentId !== agent.id) return jsonError(403, "Forbidden", "FORBIDDEN");
+  }
 
   const created = await prisma.payment.create({
     data: {

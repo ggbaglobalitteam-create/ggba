@@ -1,8 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import Link from "next/link";
-import { ArrowRight, Globe, Shield, Lightbulb, Star } from "lucide-react";
+import { Shield, Lightbulb, Star } from "lucide-react";
 
 const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
 
@@ -23,34 +22,6 @@ export default function AboutGgbaGlobal() {
             title: "Innovation",
             desc: "We continuously adapt and improve our services to meet the evolving needs of our global clientele.",
         },
-    ];
-
-    const entities = [
-        {
-            title: "International Application Centre",
-            desc: "Visa applications, appointments, and comprehensive support for international travel.",
-            href: "/pages/international-application-centre",
-            tag: "Travel & Immigration",
-        },
-        {
-            title: "LLC GGBA Global, Belarus",
-            desc: "Services for students, universities, investors, workers, and employers in Belarus.",
-            href: "/pages/llc-ggba-global",
-            tag: "Education & Business",
-        },
-        {
-            title: "S.B. Georgia LLC",
-            desc: "Education, medicine, business, and tourism opportunities in Georgia.",
-            href: "/pages/s-b-georgia-llc",
-            tag: "Multi-Sector",
-        },
-    ];
-
-    const stats = [
-        { value: "3", label: "Global Entities" },
-        { value: "50+", label: "Countries Served" },
-        { value: "10k+", label: "Clients Supported" },
-        { value: "100%", label: "Commitment" },
     ];
 
     return (
@@ -131,7 +102,7 @@ export default function AboutGgbaGlobal() {
                                     GGBA Global is a leading international service provider dedicated to facilitating cross-border opportunities for individuals, businesses, and institutions. With a presence across multiple countries, we have built a reputation for excellence, reliability, and comprehensive support.
                                 </p>
                                 <p>
-                                    Our mission is to simplify complex international processes and provide our clients with the guidance, resources, and expertise they need to succeed in their global endeavors. Whether you're seeking educational opportunities, business expansion, or travel assistance, GGBA Global is your trusted partner every step of the way.
+                                    Our mission is to simplify complex international processes and provide our clients with the guidance, resources, and expertise they need to succeed in their global endeavors. Whether you&apos;re seeking educational opportunities, business expansion, or travel assistance, GGBA Global is your trusted partner every step of the way.
                                 </p>
                                 <p>
                                     Through our specialized entities—the International Application Centre, LLC GGBA Global (Belarus), and S.B. Georgia LLC—we offer a comprehensive suite of services tailored to meet the unique needs of our diverse clientele.

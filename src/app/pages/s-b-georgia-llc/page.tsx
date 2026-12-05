@@ -154,7 +154,7 @@ function TabStudy() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
                 <h3 className="text-lg font-bold text-slate-900 mb-3" style={serif}>Next Steps</h3>
-                <p className="text-sm text-slate-600 mb-5 max-w-2xl leading-relaxed">Ready to begin your educational journey in Georgia? Contact us to discuss your academic goals and start the application process. We're here to guide you every step of the way.</p>
+                <p className="text-sm text-slate-600 mb-5 max-w-2xl leading-relaxed">Ready to begin your educational journey in Georgia? Contact us to discuss your academic goals and start the application process. We&apos;re here to guide you every step of the way.</p>
                 <ContactBtn />
             </div>
         </motion.div>
@@ -171,7 +171,7 @@ function TabMBBS() {
                 <SectionLabel>MBBS / MD in Georgia</SectionLabel>
                 <h2 className="text-2xl font-bold text-slate-900 mb-4" style={serif}>Overview for Indian Medical Graduates</h2>
                 <div className="space-y-3 text-sm leading-relaxed text-slate-600 max-w-3xl">
-                    <p>Completing an MBBS in Georgia opens several pathways for Indian students. However, it's important to understand that options vary based on licensing requirements, language proficiency, and additional qualifications.</p>
+                    <p>Completing an MBBS in Georgia opens several pathways for Indian students. However, it&apos;s important to understand that options vary based on licensing requirements, language proficiency, and additional qualifications.</p>
                 </div>
                 <div className="mt-6">
                     <Link
@@ -339,7 +339,7 @@ function TabTourism() {
                 <h2 className="text-2xl font-bold text-slate-900 mb-4" style={serif}>Where ancient history meets stunning natural beauty</h2>
                 <div className="space-y-3 text-sm leading-relaxed text-slate-600 max-w-3xl">
                     <p>Georgia is a hidden gem at the crossroads of Europe and Asia, offering visitors an unforgettable blend of ancient culture, breathtaking landscapes, world-renowned cuisine, and legendary hospitality.</p>
-                    <p>Our tourism services help visitors plan and experience the best of Georgia, whether you're seeking adventure, cultural immersion, wine tours, or relaxation.</p>
+                    <p>Our tourism services help visitors plan and experience the best of Georgia, whether you&apos;re seeking adventure, cultural immersion, wine tours, or relaxation.</p>
                 </div>
             </div>
 
@@ -359,7 +359,7 @@ function TabTourism() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
                 <h3 className="text-lg font-bold text-slate-900 mb-2 pb-3 border-b border-slate-100" style={serif}>Must-Visit Destinations</h3>
-                <p className="text-sm text-slate-500 mb-6">Explore Georgia's most iconic locations</p>
+                <p className="text-sm text-slate-500 mb-6">Explore Georgia&apos;s most iconic locations</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {destinations.map((dest, i) => (
                         <motion.div key={i} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.07, duration: 0.4 }}

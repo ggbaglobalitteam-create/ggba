@@ -1,4 +1,4 @@
-import { NotificationType, PrismaClient, UserRole } from "@prisma/client";
+import { NotificationType, UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isProductionEmailEnabled, sendEmail } from "@/lib/email/smtp";
 

@@ -35,7 +35,7 @@ export const localStorageAdapter = {
 
     // Specific helpers that services will map onto:
 
-    updateField: <T extends Record<string, any>>(key: string, field: keyof T, value: any): void => {
+    updateField: <T extends Record<string, unknown>>(key: string, field: keyof T, value: unknown): void => {
         const currentData = localStorageAdapter.get<T>(key) || {} as T;
         localStorageAdapter.save(key, { ...currentData, [field]: value });
     }

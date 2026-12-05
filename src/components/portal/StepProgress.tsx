@@ -1,5 +1,4 @@
 import React from 'react';
-import { Check } from 'lucide-react';
 
 interface StepProgressProps {
     steps: string[];
@@ -14,7 +13,6 @@ export function StepProgress({ steps, currentStep }: StepProgressProps) {
         ? Math.round((currentStep / (totalSteps - 1)) * 100)
         : 0;
 
-    const isCompleted = currentStep === totalSteps - 1;
     const currentStepTitle = steps[currentStep] || '';
 
     return (

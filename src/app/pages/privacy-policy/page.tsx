@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowLeft, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 
 const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
 
@@ -125,7 +124,7 @@ export default function PrivacyPolicy() {
                         className="rounded-2xl border border-amber-200 bg-amber-50 p-8 mb-10"
                     >
                         <p className="text-sm text-slate-700 leading-relaxed">
-                            At <strong>GGBA Global</strong> ("we", "us", "our"), we are committed to protecting your personal information and your right to privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your data when you use our website and services. Please read it carefully.
+                            At <strong>GGBA Global</strong> (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;), we are committed to protecting your personal information and your right to privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your data when you use our website and services. Please read it carefully.
                         </p>
                     </motion.div>
 

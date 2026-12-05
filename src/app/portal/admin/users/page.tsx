@@ -7,7 +7,7 @@ import { Card } from '@/components/portal/Card';
 import { Button } from '@/components/portal/Button';
 import { Table, TableRow, TableCell, TableActions } from '@/components/portal/Table';
 import { StatusBadge } from '@/components/portal/StatusBadge';
-import { Search, Filter, Edit, ShieldCheck, Briefcase, User, Trash2, ExternalLink, X, Building2, KeyRound, Mail } from 'lucide-react';
+import { Search, Filter, Edit, ShieldCheck, Briefcase, User, Trash2, ExternalLink, X, Building2, KeyRound, Mail, FileText } from 'lucide-react';
 import { AgentProfileModal, FullAgentData } from '@/components/portal/AgentProfileModal';
 import { ResetPasswordModal, ResetPasswordUser } from '@/components/portal/ResetPasswordModal';
 
@@ -466,6 +466,13 @@ export default function UserManagementPage() {
                                             >
                                                 <Building2 className="w-3.5 h-3.5" />
                                                 View Profile
+                                            </button>
+                                            <button
+                                                onClick={() => void openAgentDocsModal(user)}
+                                                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-200 rounded-lg shadow-sm"
+                                            >
+                                                <FileText className="w-3.5 h-3.5" />
+                                                Documents
                                             </button>
                                             <button
                                                 onClick={() => setResetPasswordUser(user)}

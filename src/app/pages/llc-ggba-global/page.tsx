@@ -15,10 +15,6 @@ function SectionLabel({ children }: { children: string }) {
     return <p className="text-xs font-semibold uppercase tracking-widest text-amber-500 mb-3">{children}</p>;
 }
 
-function CardHeading({ children }: { children: string }) {
-    return <h2 className="text-2xl font-bold text-slate-900 mb-6" style={serif}>{children}</h2>;
-}
-
 function ContactBtn({ href = "/pages/contact" }: { href?: string }) {
     return (
         <Link href={href} className="group inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-amber-500 mt-2">
@@ -99,7 +95,7 @@ function TabStudents() {
                 <SectionLabel>Study in Belarus</SectionLabel>
                 <h2 className="text-2xl font-bold text-slate-900 mb-4" style={serif}>Your pathway to quality education in Eastern Europe</h2>
                 <div className="space-y-3 text-sm leading-relaxed text-slate-600 max-w-3xl">
-                    <p>Belarus offers international students access to high-quality education at some of Europe's most prestigious universities. With affordable tuition fees, modern facilities, and internationally recognized degrees, Belarus is an excellent choice for your academic journey.</p>
+                    <p>Belarus offers international students access to high-quality education at some of Europe&apos;s most prestigious universities. With affordable tuition fees, modern facilities, and internationally recognized degrees, Belarus is an excellent choice for your academic journey.</p>
                     <p>Our comprehensive support services help international students navigate every step of the process, from university selection and application to visa processing and arrival in Belarus.</p>
                 </div>
             </div>
@@ -157,7 +153,7 @@ function TabStudents() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
                 <h3 className="text-lg font-bold text-slate-900 mb-3" style={serif}>Next Steps</h3>
-                <p className="text-sm text-slate-600 mb-5 max-w-2xl leading-relaxed">Ready to start your educational journey in Belarus? Contact our team to discuss your academic goals and begin the application process. We're here to support you every step of the way.</p>
+                <p className="text-sm text-slate-600 mb-5 max-w-2xl leading-relaxed">Ready to start your educational journey in Belarus? Contact our team to discuss your academic goals and begin the application process. We&apos;re here to support you every step of the way.</p>
                 <ContactBtn />
             </div>
         </motion.div>
@@ -309,7 +305,7 @@ function TabBusiness() {
 
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8">
                 <h3 className="text-lg font-bold text-slate-900 mb-2" style={serif}>Get Started</h3>
-                <p className="text-sm text-slate-600 mb-4 max-w-2xl">Ready to explore business opportunities in Belarus? Contact our team for a consultation. We'll help you assess the market, plan your entry strategy, and support your business every step of the way.</p>
+                <p className="text-sm text-slate-600 mb-4 max-w-2xl">Ready to explore business opportunities in Belarus? Contact our team for a consultation. We&apos;ll help you assess the market, plan your entry strategy, and support your business every step of the way.</p>
                 <ContactBtn />
             </div>
         </motion.div>
@@ -408,7 +404,7 @@ function TabWorkers() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
                 <h3 className="text-lg font-bold text-slate-900 mb-3" style={serif}>Next Steps</h3>
-                <p className="text-sm text-slate-600 mb-4 max-w-2xl">Ready to start your career in Belarus? Contact us to discuss your professional goals and begin the work permit process. We're here to support you throughout your journey.</p>
+                <p className="text-sm text-slate-600 mb-4 max-w-2xl">Ready to start your career in Belarus? Contact us to discuss your professional goals and begin the work permit process. We&apos;re here to support you throughout your journey.</p>
                 <ContactBtn />
             </div>
         </motion.div>

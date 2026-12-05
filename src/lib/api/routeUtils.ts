@@ -13,16 +13,18 @@ export async function requireSession() {
   return session;
 }
 
-export function getSessionRole(session: any): "APPLICANT" | "AGENT" | "ADMIN" | null {
-  const raw = (session?.user as any)?.role;
+type SessionClaims = { user?: { id?: unknown; role?: unknown } | null } | null;
+
+export function getSessionRole(session: SessionClaims): "APPLICANT" | "AGENT" | "ADMIN" | null {
+  const raw = session?.user?.role;
   if (!raw) return null;
   const upper = String(raw).toUpperCase();
   if (upper === "APPLICANT" || upper === "AGENT" || upper === "ADMIN") return upper;
   return null;
 }
 
-export function getSessionUserId(session: any): string | null {
-  const id = (session?.user as any)?.id;
+export function getSessionUserId(session: SessionClaims): string | null {
+  const id = session?.user?.id;
   return typeof id === "string" && id.length > 0 ? id : null;
 }
 

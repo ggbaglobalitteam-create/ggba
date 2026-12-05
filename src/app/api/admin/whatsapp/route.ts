@@ -50,6 +50,7 @@ export async function POST(request: Request) {
   const mapped = templateSchema.safeParse(input);
   if (mapped.success) {
     const { action, ...mapping } = mapped.data;
+    void action;
     const account = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID ?? "";
     try {
       const url = new URL(metaUrl(account, "message_templates"));

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { VisaConfig, ApplicationFormState, DocumentUploadState } from '@/types/visa';
+import { VisaConfig, DocumentUploadState } from '@/types/visa';
 import { applicationService } from '@/lib/services/applicationService';
 import { documentService } from '@/lib/services/documentService';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
@@ -13,7 +13,7 @@ interface ApplicationReviewProps {
 }
 
 export function ApplicationReview({ config, onEditStep, applicationId }: ApplicationReviewProps) {
-    const [formData, setFormData] = useState<Record<string, any>>({});
+    const [formData, setFormData] = useState<Record<string, unknown>>({});
     const [docsState, setDocsState] = useState<DocumentUploadState>({});
 
     useEffect(() => {

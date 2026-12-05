@@ -1,7 +1,6 @@
 "use client";
 
 import React from 'react';
-import Link from 'next/link';
 import RegistrationNotice from '@/components/layout/RegistrationNotice';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {

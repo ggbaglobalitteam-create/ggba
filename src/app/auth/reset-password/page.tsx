@@ -4,13 +4,11 @@ import React, { Suspense, useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Lock,
   Eye,
   EyeOff,
   CheckCircle2,
   AlertCircle,
   ArrowRight,
-  ShieldCheck,
   Check,
 } from "lucide-react";
 
@@ -86,7 +84,7 @@ function ResetPasswordForm() {
       setTimeout(() => {
         router.push("/portal/login");
       }, 2500);
-    } catch (err) {
+    } catch {
       setError("Network error. Please try again.");
     } finally {
       setLoading(false);

@@ -1,8 +1,8 @@
-import { VisaConfig } from '@/types/visa';
+import { DocumentItem, VisaConfig } from '@/types/visa';
 import { COMMON_STEPS } from './common';
 
 // Helper function to create configs that mainly differ in documents
-const createStandardConfig = (processingTime: string, documentsRequired: any[]): VisaConfig => ({
+const createStandardConfig = (processingTime: string, documentsRequired: DocumentItem[]): VisaConfig => ({
     steps: [
         COMMON_STEPS.PERSONAL_PROFILE,
         COMMON_STEPS.CONTACT_AND_FAMILY,

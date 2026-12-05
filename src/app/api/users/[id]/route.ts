@@ -126,6 +126,7 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
   });
 
   const { applicantApplications, ...rest } = updated;
+  void applicantApplications;
 
   return NextResponse.json({
     ...rest,
