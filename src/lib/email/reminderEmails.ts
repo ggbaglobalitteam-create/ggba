@@ -164,6 +164,8 @@ ${signature()}`;
     } waiting on you`,
     body,
     actionText: "Review pending cases",
-    actionUrl: portalUrl("/portal/agent/applicants"),
+    actionUrl: portalUrl(params.totalCount === 1 && params.applications[0]
+      ? `/portal/agent/upload-documents/${encodeURIComponent(params.applications[0].id)}`
+      : "/portal/agent/upload-documents"),
   });
 }

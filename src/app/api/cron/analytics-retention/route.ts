@@ -36,6 +36,13 @@ async function handle(request: NextRequest) {
     where: { createdAt: { lt: cutoff } },
   });
 
+  await prisma.authThrottle.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+  await prisma.verificationToken.deleteMany({ where: { expires: { lt: new Date() } } });
+  const visitsRetention = Number(process.env.WEB_VISIT_RETENTION_DAYS);
+  if (Number.isSafeInteger(visitsRetention) && visitsRetention > 0) await prisma.webVisit.deleteMany({
+    where: { createdAt: { lt: new Date(Date.now() - visitsRetention * 86_400_000) } },
+  });
+
   return NextResponse.json({ ok: true, deleted: deleted.count, cutoff: cutoff.toISOString() });
 }
 

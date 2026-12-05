@@ -82,7 +82,7 @@ export default function AssistantPanel({
       return;
     }
 
-    track("chatbot_unanswered", { question: trimmed.slice(0, 120) });
+    track("chatbot_unanswered");
     setMessages((prev) => [
       ...prev,
       {

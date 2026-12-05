@@ -1,3 +1,5 @@
+import { allowAuthAttempt, hashAuthToken } from "@/lib/authThrottle";
+import { randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -41,20 +43,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ requiresVerification: false });
   }
 
-  const otp = String(Math.floor(100000 + Math.random() * 900000));
-  const expires = new Date(Date.now() + 10 * 60 * 1000);
-
-  await prisma.verificationToken.deleteMany({
-    where: { identifier: user.email },
-  });
-
-  await prisma.verificationToken.create({
-    data: {
-      identifier: user.email,
-      token: otp,
-      expires,
-    },
-  });
+  if (!(await allowAuthAttempt("otp-send", user.email, 3, 10 * 60_000))) return jsonError(429, "Please wait before requesting a new code.");
+  const otp = String(randomInt(100000, 1000000));
+  const identifierKey = `otp:${user.email}`;
+  await prisma.$transaction([
+    prisma.verificationToken.deleteMany({ where: { identifier: identifierKey } }),
+    prisma.verificationToken.create({
+      data: {
+        identifier: identifierKey, token: hashAuthToken(`${identifierKey}:${otp}`),
+        expires: new Date(Date.now() + 10 * 60_000),
+      },
+    }),
+  ]);
 
   try {
     await sendVerificationOtpEmail({
@@ -71,6 +71,5 @@ export async function POST(req: Request) {
     requiresVerification: true,
     email: user.email,
     role: String(user.role || "").toLowerCase(),
-    otp: process.env.NODE_ENV === "development" ? otp : undefined,
   });
 }

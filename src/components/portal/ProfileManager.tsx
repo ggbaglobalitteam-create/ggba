@@ -1,5 +1,6 @@
 "use client";
 
+import WhatsAppPreferences from "./WhatsAppPreferences";
 import React, { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { Card } from "@/components/portal/Card";
@@ -513,7 +514,7 @@ export function ProfileManager({ role }: ProfileManagerProps) {
                 />
                 <Phone className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
               </div>
-              <p className="text-[11px] text-gray-400 mt-1">Used for urgent SMS and WhatsApp visa status notifications.</p>
+              <p className="text-[11px] text-gray-400 mt-1">Use the country code if you want to receive WhatsApp updates.</p>
             </div>
           </div>
         </Card>
@@ -719,6 +720,7 @@ export function ProfileManager({ role }: ProfileManagerProps) {
           </div>
         </div>
       </form>
+      <WhatsAppPreferences refresh={successToast ?? ""} />
     </div>
   );
 }

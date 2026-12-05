@@ -141,7 +141,7 @@ export default function AgentUploadDocumentsPage({ params }: { params: { id: str
                 <ChevronRight className="w-3 h-3 text-gray-300" />
                 <span className="text-gray-900 flex items-center gap-1.5">
                     <Users className="w-3 h-3" />
-                    {formState?.formData.firstName || 'Client'} {formState?.formData.lastName || 'Upload'}
+                    {String(formState?.formData.firstName ?? "") || 'Client'} {String(formState?.formData.lastName ?? "") || 'Upload'}
                 </span>
             </nav>
 
@@ -157,7 +157,7 @@ export default function AgentUploadDocumentsPage({ params }: { params: { id: str
                         </span>
                     </div>
                     <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight leading-none">
-                        {formState?.formData.firstName} {formState?.formData.lastName}
+                        {String(formState?.formData.firstName ?? "")} {String(formState?.formData.lastName ?? "")}
                     </h1>
                     <p className="text-gray-500 font-medium flex items-center gap-2">
                         Managing documents for <span className="text-gray-900 font-bold underline decoration-[#C6A96A]/30 underline-offset-4">{gatewayState?.destinationCountry}</span>
@@ -200,7 +200,7 @@ export default function AgentUploadDocumentsPage({ params }: { params: { id: str
                         </div>
                         <div className="flex flex-col text-left">
                             <span className="font-semibold text-gray-900">Application Summary Preview</span>
-                            <span className="text-xs text-gray-500">Quick check for {formState?.formData.firstName}&apos;s submission</span>
+                            <span className="text-xs text-gray-500">Quick check for {String(formState?.formData.firstName ?? "")}&apos;s submission</span>
                         </div>
                     </div>
                     {isSummaryOpen ? (
@@ -214,11 +214,11 @@ export default function AgentUploadDocumentsPage({ params }: { params: { id: str
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-sm">
                             <div className="space-y-1">
                                 <span className="text-gray-400 block text-[10px] uppercase tracking-widest font-bold">Applicant</span>
-                                <span className="font-medium text-gray-900 break-words">{formState.formData.firstName} {formState.formData.lastName}</span>
+                                <span className="font-medium text-gray-900 break-words">{String(formState.formData.firstName ?? "")} {String(formState.formData.lastName ?? "")}</span>
                             </div>
                             <div className="space-y-1">
                                 <span className="text-gray-400 block text-[10px] uppercase tracking-widest font-bold">Passport</span>
-                                <span className="font-medium text-gray-900">{formState.formData.passportNumber || 'N/A'}</span>
+                                <span className="font-medium text-gray-900">{String(formState.formData.passportNumber || 'N/A')}</span>
                             </div>
                             <div className="space-y-1">
                                 <span className="text-gray-400 block text-[10px] uppercase tracking-widest font-bold">Destination</span>

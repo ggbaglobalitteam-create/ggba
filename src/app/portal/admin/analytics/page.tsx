@@ -94,6 +94,9 @@ type AnalyticsData = {
   period: Period;
   range: { days: number; since: string };
   funnel: FunnelRow[];
+  agentFunnel: { key: string; started: number; submitted: number; steps: { index: number; label: string; reached: number; stalled: number }[] }[];
+  abandonmentDays: number | null;
+  agentFunnelTruncated: boolean;
   traffic: {
     totalSessions: number;
     totalPageViews: number;
@@ -554,6 +557,20 @@ export default function AdminAnalyticsPage() {
             </div>
 
             <Card>
+              <section className="my-4 space-y-3 rounded-xl border p-4">
+                <h3 className="font-semibold">Agent application progress</h3>
+                {data.agentFunnelTruncated && <p>Showing the 10,000 most recent cases in this period.</p>}
+                {data.abandonmentDays ? <p>Stalled cases have been untouched for {data.abandonmentDays} days.</p>
+                  : <p>Configure an abandonment window to report stalled cases.</p>}
+                {data.agentFunnel.length === 0 && <p>No agent applications in this period.</p>}
+                {data.agentFunnel.map((cohort) => <details key={cohort.key}>
+                  <summary>{cohort.key} · {cohort.submitted} submitted of {cohort.started} cases</summary>
+                  <ul className="ml-5 list-disc">
+                    {cohort.steps.map((step) => <li key={step.index}>{step.label} · {step.reached} reached
+                      {data.abandonmentDays ? ` · ${step.stalled} stalled with this as their furthest step` : ""}</li>)}
+                  </ul>
+                </details>)}
+              </section>
               <h3 className="text-lg font-semibold text-[#0F1B2D]">Conversion funnel</h3>
               <p className="mt-1 text-xs text-gray-400">{data.baselineNote}</p>
               <div className="mt-5 space-y-4">

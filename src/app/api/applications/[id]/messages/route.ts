@@ -1,3 +1,4 @@
+import { notifyAssignedAgent } from "@/lib/whatsapp/agentUpdates";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -89,6 +90,8 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
 
     return created;
   });
+
+  await notifyAssignedAgent({ event: "APPLICATION_MESSAGE", key: msg.id, applicationId: id, actorId: userId, action: "New case message" }).catch(() => console.error("Agent notification failed"));
 
   if (role !== "ADMIN") {
     notifyAdminOnEvent({

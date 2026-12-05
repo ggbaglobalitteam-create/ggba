@@ -85,7 +85,7 @@ export const documentService = {
         track('documents_started', { documentId: docId });
 
         return {
-            status: 'uploaded',
+            status: 'uploaded' as const,
             fileName: saved?.name || displayName || fileData.fileName,
             fileSize: fileData.fileSize,
             uploadedAt: saved?.updatedAt || new Date().toISOString(),

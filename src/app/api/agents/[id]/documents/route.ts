@@ -86,7 +86,7 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
 
   let publicUrl: string | null = null;
   try {
-    const uploaded = await uploadToSupabaseS3({ objectPath, file });
+    const uploaded = await uploadToSupabaseS3({ objectPath, file, private: true });
     publicUrl = uploaded.publicUrl;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown storage error";

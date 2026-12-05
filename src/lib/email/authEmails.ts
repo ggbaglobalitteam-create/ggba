@@ -5,20 +5,22 @@ function appName() {
   return process.env.APP_NAME || "GGBA Global";
 }
 
-export async function sendVerificationOtpEmail(params: { to: string; firstName?: string | null; otp: string }) {
+export async function sendVerificationOtpEmail(params: { to: string; firstName?: string | null; otp: string; agentOnboarding?: boolean }) {
   const { to, firstName, otp } = params;
   const greeting = firstName?.trim() ? `Hi ${firstName.trim()},` : "Hi,";
   const name = appName();
+  const kyc = params.agentOnboarding ? "After verification, open the agent portal and upload your business registration, tax and identity documents." : "";
   await sendEmail({
     to,
     subject: `${name} verification code`,
-    text: `${greeting}\n\nYour ${name} verification code is ${otp}. It expires in 10 minutes.\n\nIf you did not request this, please ignore this email.`,
+    text: `${greeting}\n\nYour ${name} verification code is ${otp}. It expires in 10 minutes.\n\n${kyc}\n\nIf you did not request this, please ignore this email.`,
     html: `
       <div style="font-family:Arial,sans-serif;line-height:1.5;color:#111827">
         <p>${greeting}</p>
         <p>Your <strong>${name}</strong> verification code is:</p>
         <p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">${otp}</p>
         <p>This code expires in <strong>10 minutes</strong>.</p>
+        ${kyc ? `<p>${kyc}</p>` : ""}
         <p>If you did not request this, please ignore this email.</p>
       </div>
     `,

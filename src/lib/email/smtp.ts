@@ -44,7 +44,7 @@ function getTransporter() {
 const PROD_SUPPORT_EMAIL = "support@ggbaglobal.com";
 
 export function getSafeDevEmail(): string {
-  return process.env.ADMIN_NOTIFY_EMAIL || process.env.SMTP_USER ;
+  return process.env.ADMIN_NOTIFY_EMAIL || required("SMTP_USER");
 }
 
 export function isProductionEmailEnabled(): boolean {

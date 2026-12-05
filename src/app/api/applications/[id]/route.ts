@@ -1,3 +1,5 @@
+import { DEFAULT_CONFIG, VISA_CONFIGS } from "@/lib/visaConfig";
+import { normalizeVisaConfig } from "@/lib/visaConfigSchema";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -93,6 +95,8 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
       purpose: true,
       destinationCountry: true,
       visaConfigKey: true,
+      updatedAt: true,
+      agent: { select: { companyName: true } },
     },
   });
   if (!existing) return jsonError(404, "Not found", "NOT_FOUND");
@@ -116,7 +120,14 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
         ? "Application submitted by agent."
         : "Application submitted by applicant.";
 
-    const pdfBuffer = createApplicationPdf({
+    const override = await prisma.visaConfigOverride.findFirst({
+      where: { configKey: existing.visaConfigKey, status: "PUBLISHED" },
+    });
+    const config = normalizeVisaConfig(override?.config ?? VISA_CONFIGS[existing.visaConfigKey] ?? DEFAULT_CONFIG);
+    const pdfBuffer = await createApplicationPdf({
+      steps: config.steps,
+      submittedByAgent: role === "AGENT",
+      agency: existing.agent?.companyName,
       applicationId: existing.id,
       purpose: existing.purpose,
       destinationCountry: existing.destinationCountry,
@@ -132,19 +143,22 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
     try {
       const uploaded = await uploadToSupabaseS3({
         objectPath,
+        private: true,
         file: generatedPdfFile,
       });
       uploadedPdfUrl = uploaded.publicUrl;
     } catch (error) {
-      // Submission should not be blocked by optional storage/PDF setup issues.
       console.error("Submitted form PDF upload failed", { applicationId: existing.id, error });
+      return jsonError(503, "Could not save the application PDF. Try submitting again.", "PDF_STORAGE_FAILED");
     }
 
     const updated = await prisma.$transaction(async (tx) => {
-      const app = await tx.application.update({
-        where: { id: existing.id },
+      const claimed = await tx.application.updateMany({
+        where: { id: existing.id, updatedAt: existing.updatedAt },
         data: { formData: nextFormData },
       });
+      if (!claimed.count) return null;
+      const app = await tx.application.findUniqueOrThrow({ where: { id: existing.id } });
       await tx.statusHistory.create({
         data: {
           applicationId: existing.id,
@@ -206,8 +220,12 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
       return app;
     });
 
-    notifyAdminOnEvent({
+    if (!updated) return jsonError(409, "The application changed during submission. Reload and try again.", "STALE_APPLICATION");
+
+    await notifyAdminOnEvent({
       eventType: "FORM_SUBMITTED",
+      skipInApp: true,
+      attachments: [{ filename: safeFileName, content: pdfBuffer, contentType: "application/pdf" }],
       title: `Application Form Submitted: #${existing.id.slice(-8)}`,
       body: `Visa application form for ${existing.destinationCountry} (${existing.purpose}) was submitted and is ready for review.`,
       applicationId: existing.id,

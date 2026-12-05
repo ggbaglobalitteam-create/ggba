@@ -20,6 +20,7 @@ function RegisterContent() {
 
     const isAgent = displayRole === 'Agent';
 
+    const [whatsappUtility, setWhatsappUtility] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
     // Base Fields
@@ -53,6 +54,7 @@ function RegisterContent() {
                     email,
                     phone,
                     password,
+                    whatsappUtility,
                     role: isAgent ? 'agent' : 'applicant',
                 })
             });
@@ -160,6 +162,11 @@ function RegisterContent() {
                                 required
                             />
                         </div>
+
+                        {isAgent && <label className="text-sm sm:col-span-2">
+                            <input type="checkbox" checked={whatsappUtility} onChange={(event) => setWhatsappUtility(event.target.checked)} />
+                            {" "}Send KYC and case updates to my WhatsApp number, including country code.
+                        </label>}
 
                         {/* Password */}
                         <div className="space-y-1.5 sm:col-span-2">

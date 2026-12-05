@@ -1,3 +1,4 @@
+import { notifyAssignedAgent } from "@/lib/whatsapp/agentUpdates";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -38,6 +39,8 @@ export async function PATCH(req: Request, ctx: { params: { id: string; docId: st
       verificationNote: parsed.data.note ?? null,
     },
   });
+
+  await notifyAssignedAgent({ event: "APPLICATION_DOCUMENT_REVIEWED", key: `${updated.id}:${updated.updatedAt.toISOString()}`, applicationId: id, actorId: userId, action: "Application document reviewed", upload: true }).catch(() => console.error("Agent notification failed"));
 
   return NextResponse.json(updated);
 }

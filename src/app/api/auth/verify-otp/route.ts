@@ -1,3 +1,5 @@
+import { allowAuthAttempt, hashAuthToken } from "@/lib/authThrottle";
+import { queueWhatsAppUpdate } from "@/lib/whatsapp/queue";
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -24,37 +26,29 @@ export async function POST(req: Request) {
   const otp = parsed.data.otp;
   const email = parsed.data.email.trim().toLowerCase();
 
-  const token = await prisma.verificationToken.findUnique({
-    where: { token: otp },
-  });
-
-  if (!token || token.identifier !== email) {
-    return jsonError(400, "Invalid OTP", "INVALID_OTP");
+  if (!(await allowAuthAttempt("otp-verify", email, 5, 10 * 60_000))) {
+    return jsonError(429, "Too many attempts. Please try again later.", "RATE_LIMIT");
   }
-  if (token.expires < new Date()) {
-    return jsonError(400, "OTP expired", "OTP_EXPIRED");
-  }
-
+  const identifier = `otp:${email}`;
+  const token = hashAuthToken(`${identifier}:${otp}`);
   const autoLoginToken = crypto.randomBytes(32).toString("hex");
-  const autoLoginExpires = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
-
-  const [user] = await prisma.$transaction([
-    prisma.user.update({
-      where: { email },
-      data: { emailVerified: new Date() },
+  const user = await prisma.$transaction(async (tx) => {
+    const account = await tx.user.findUnique({ where: { email }, select: { suspended: true, emailVerified: true } });
+    if (!account || account.suspended || account.emailVerified) return null;
+    const removed = await tx.verificationToken.deleteMany({
+      where: { identifier, token, expires: { gt: new Date() } },
+    });
+    if (removed.count !== 1) return null;
+    const verified = await tx.user.update({
+      where: { email }, data: { emailVerified: new Date() },
       select: { id: true, email: true, firstName: true, role: true },
-    }),
-    prisma.verificationToken.delete({
-      where: { token: otp },
-    }),
-    prisma.verificationToken.create({
-      data: {
-        identifier: email,
-        token: autoLoginToken,
-        expires: autoLoginExpires,
-      },
-    }),
-  ]);
+    });
+    await tx.verificationToken.create({
+      data: { identifier: `login:${email}`, token: hashAuthToken(autoLoginToken), expires: new Date(Date.now() + 5 * 60_000) },
+    });
+    return verified;
+  });
+  if (!user) return jsonError(400, "Invalid or expired verification code.", "INVALID_OTP");
 
   try {
     await sendVerificationSuccessEmail({
@@ -64,6 +58,11 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Failed to send verification success email", { email, error });
   }
+
+  if (user.role === "AGENT") await queueWhatsAppUpdate({
+    event: "AGENT_KYC_REQUEST", key: user.id, userId: user.id,
+    path: "/portal/agent/upload-documents/self",
+  }).catch(() => console.error("Could not queue agent onboarding WhatsApp"));
 
   return NextResponse.json({
     ok: true,

@@ -3,7 +3,7 @@ import { flowDefaults } from "@/lib/visaConfigSchema";
 
 export function resolveFlow(config?: VisaConfig | null): ApplicationFlowConfig {
   const docsCount = config?.documentsRequired?.length ?? 0;
-  const flow = config?.flow || {};
+  const flow: Partial<ApplicationFlowConfig> = config?.flow ?? {};
   return {
     ...flowDefaults,
     ...flow,

@@ -9,7 +9,10 @@ const updateProfileSchema = z.object({
   firstName: z.string().min(1).optional(),
   lastName: z.string().min(1).optional(),
   phone: z.string().nullable().optional(),
-  avatar: z.string().nullable().optional(),
+  avatar: z.string().max(1_500_000).refine((value) =>
+    /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
+    || /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
+  ).nullable().optional(),
   currentPassword: z.string().optional(),
   newPassword: z.string().min(6).optional(),
   // Agent-specific fields
@@ -20,7 +23,7 @@ const updateProfileSchema = z.object({
   directorId: z.string().nullable().optional(),
 });
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
     const session = await requireSession();
     if (!session) return jsonError(401, "Unauthorized", "UNAUTHORIZED");

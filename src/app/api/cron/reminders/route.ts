@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 
 import { jsonError } from "@/lib/api/routeUtils";
-import { isReminderRule } from "@/lib/reminders/rules";
+import { isReminderDryRun, isReminderRule } from "@/lib/reminders/rules";
 import { runReminders } from "@/lib/reminders/runner";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ async function handle(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const ruleParam = params.get("rule") ?? "all";
   const dryRun =
-    params.get("dryRun") === "1" || params.get("dryRun") === "true";
+    isReminderDryRun() || params.get("dryRun") === "1" || params.get("dryRun") === "true";
 
   if (ruleParam !== "all" && !isReminderRule(ruleParam)) {
     return jsonError(400, "Unknown reminder rule", "INVALID_RULE");

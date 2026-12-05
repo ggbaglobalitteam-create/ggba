@@ -1,152 +1,100 @@
-type Primitive = string | number | boolean | null | undefined;
+import { join } from "node:path";
+import PDFDocument from "pdfkit";
+import type { StepConfig } from "@/types/visa";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+const font = join(process.cwd(), "src/lib/pdf/assets/DejaVuSans.ttf");
+const internalFields = new Set(["__submittedAt", "__furthestStep", "currentStep", "prefilledFields"]);
+
+function labelFor(key: string) {
+  return key.replace(/[_-]/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (letter) => letter.toUpperCase());
 }
 
-function normalizePrimitive(value: Primitive): string {
-  if (value === null || value === undefined) return "-";
-  if (typeof value === "string") return value.trim() || "-";
-  return String(value);
-}
-
-function flattenEntries(value: unknown, keyPrefix = "", out: Array<{ key: string; value: string }> = []) {
+function rowsFor(label: string, value: unknown): [string, string][] {
   if (Array.isArray(value)) {
-    if (value.length === 0) {
-      out.push({ key: keyPrefix, value: "[]" });
-      return out;
-    }
-    value.forEach((item, idx) => {
-      flattenEntries(item, `${keyPrefix}[${idx}]`, out);
-    });
-    return out;
+    return value.length ? value.flatMap((entry, index) => rowsFor(`${label} ${index + 1}`, entry)) : [[label, "None"]];
   }
-
-  if (isRecord(value)) {
-    const keys = Object.keys(value).sort();
-    if (keys.length === 0) {
-      out.push({ key: keyPrefix, value: "{}" });
-      return out;
-    }
-
-    for (const key of keys) {
-      if (key === "__submittedAt" || key === "currentStep" || key === "prefilledFields") continue;
-      const nextPrefix = keyPrefix ? `${keyPrefix}.${key}` : key;
-      flattenEntries(value[key], nextPrefix, out);
-    }
-    return out;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value).filter(([key]) => !internalFields.has(key));
+    return entries.length ? entries.flatMap(([key, entry]) => rowsFor(`${label} / ${labelFor(key)}`, entry)) : [[label, "—"]];
   }
-
-  out.push({ key: keyPrefix, value: normalizePrimitive(value as Primitive) });
-  return out;
+  const display = value === true ? "Yes" : value === false ? "No" : String(value ?? "").trim() || "—";
+  return [[label, display]];
 }
 
-function wrapLine(line: string, maxChars: number): string[] {
-  if (line.length <= maxChars) return [line];
-  const words = line.split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let current = "";
-
-  for (const word of words) {
-    const next = current ? `${current} ${word}` : word;
-    if (next.length > maxChars) {
-      if (current) lines.push(current);
-      current = word;
-    } else {
-      current = next;
-    }
-  }
-  if (current) lines.push(current);
-  return lines.length ? lines : [line.slice(0, maxChars)];
-}
-
-function escapePdfText(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-}
-
-function buildPdf(lines: string[]): Buffer {
-  const linesPerPage = 48;
-  const pages: string[][] = [];
-  for (let i = 0; i < lines.length; i += linesPerPage) {
-    pages.push(lines.slice(i, i + linesPerPage));
-  }
-
-  const objects: string[] = [];
-  objects.push("<< /Type /Catalog /Pages 2 0 R >>");
-
-  const firstPageObjectId = 3;
-  const pageCount = Math.max(1, pages.length);
-  const pageObjectIds = Array.from({ length: pageCount }, (_, idx) => firstPageObjectId + idx * 2);
-  const contentObjectIds = pageObjectIds.map((id) => id + 1);
-  const fontObjectId = firstPageObjectId + pageCount * 2;
-
-  objects.push(`<< /Type /Pages /Kids [${pageObjectIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageCount} >>`);
-
-  for (let i = 0; i < pageCount; i += 1) {
-    const pageObjectId = pageObjectIds[i];
-    const contentObjectId = contentObjectIds[i];
-    const pageLines = pages[i] || [];
-
-    const textOps = [
-      "BT",
-      "/F1 10 Tf",
-      "50 790 Td",
-      "14 TL",
-      ...pageLines.map((line, idx) => `${idx === 0 ? "" : "T* " }(${escapePdfText(line)}) Tj`),
-      "ET",
-    ].join("\n");
-
-    objects[pageObjectId - 1] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 ${fontObjectId} 0 R >> >> /Contents ${contentObjectId} 0 R >>`;
-    objects[contentObjectId - 1] = `<< /Length ${Buffer.byteLength(textOps, "utf8")} >>\nstream\n${textOps}\nendstream`;
-  }
-
-  objects[fontObjectId - 1] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
-
-  let pdf = "%PDF-1.4\n";
-  const offsets: number[] = [0];
-  for (let i = 0; i < objects.length; i += 1) {
-    offsets.push(Buffer.byteLength(pdf, "utf8"));
-    pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
-  }
-
-  const xrefStart = Buffer.byteLength(pdf, "utf8");
-  pdf += `xref\n0 ${objects.length + 1}\n`;
-  pdf += "0000000000 65535 f \n";
-  for (let i = 1; i < offsets.length; i += 1) {
-    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
-  }
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
-
-  return Buffer.from(pdf, "utf8");
-}
-
-export function createApplicationPdf(params: {
+export async function createApplicationPdf(params: {
   applicationId: string;
   purpose: string;
   destinationCountry: string;
   submittedAtIso: string;
   formData: unknown;
-}) {
-  const { applicationId, purpose, destinationCountry, submittedAtIso, formData } = params;
-  const entries = flattenEntries(formData);
-  const generatedAt = new Date().toISOString();
-  const lines = [
-    "GGBA Global - Submitted Application Form",
-    "",
-    `Application ID: ${applicationId}`,
-    `Purpose: ${purpose}`,
-    `Destination Country: ${destinationCountry}`,
-    `Submitted At: ${submittedAtIso}`,
-    `PDF Generated At: ${generatedAt}`,
-    "",
-    "Form Data",
-    "---------",
-  ];
+  steps?: StepConfig[];
+  agency?: string | null;
+  submittedByAgent?: boolean;
+}): Promise<Buffer> {
+  const pdf = new PDFDocument({ size: "A4", margin: 42, info: { Title: "GGBA Global application" } });
+  const chunks: Buffer[] = [];
+  const result = new Promise<Buffer>((resolve, reject) => {
+    pdf.on("data", (chunk: Buffer) => chunks.push(chunk));
+    pdf.on("end", () => resolve(Buffer.concat(chunks)));
+    pdf.on("error", reject);
+  });
+  pdf.font(font);
+  const left = pdf.page.margins.left;
+  const width = pdf.page.width - left - pdf.page.margins.right;
+  const bottom = () => pdf.page.height - pdf.page.margins.bottom;
+  const section = (title: string) => {
+    if (pdf.y + 55 > bottom()) pdf.addPage();
+    const top = pdf.y;
+    pdf.rect(left, top, width, 24).fill("#142235");
+    pdf.fillColor("#ffffff").fontSize(10).text(title, left + 8, top + 6, { width: width - 16, lineBreak: false });
+    pdf.x = left;
+    pdf.y = top + 31;
+  };
+  const row = ([name, value]: [string, string]) => {
+    pdf.fontSize(9);
+    const column = Math.round(width * 0.34);
+    const labelHeight = pdf.heightOfString(name, { width: column - 10 });
+    const valueHeight = pdf.heightOfString(value, { width: width - column - 8 });
+    const height = Math.max(labelHeight, valueHeight) + 7;
+    if (pdf.y + Math.min(height, 160) > bottom()) pdf.addPage();
+    const top = pdf.y;
+    const startPage = pdf.page;
+    pdf.fillColor("#334155").text(name, left, top, { width: column - 10 });
+    pdf.fillColor("#111827").text(value, left + column, top, { width: width - column - 8 });
+    if (pdf.page === startPage) pdf.y = top + height;
+    else pdf.moveDown(0.55);
+    pdf.x = left;
+  };
 
-  for (const entry of entries) {
-    const base = `${entry.key || "field"}: ${entry.value}`;
-    lines.push(...wrapLine(base, 95));
+  pdf.fillColor("#142235").fontSize(20).text("GGBA Global");
+  pdf.fontSize(12).text(params.submittedByAgent ? "Agent-submitted client application" : "Client application");
+  pdf.moveDown();
+  section("Application details");
+  [
+    ["Application reference", params.applicationId],
+    ["Destination", params.destinationCountry],
+    ["Purpose", params.purpose],
+    ["Submitted", params.submittedAtIso],
+    ...(params.agency ? [["Registered agency", params.agency]] : []),
+  ].forEach(([name, value]) => row([name, value]));
+
+  const answers = params.formData && typeof params.formData === "object" && !Array.isArray(params.formData)
+    ? Object.entries(params.formData).filter(([key]) => !internalFields.has(key))
+    : [];
+  const remaining = new Map(answers);
+  for (const step of params.steps ?? []) {
+    const fields = step.fields.filter((field) => remaining.has(field.name));
+    if (!fields.length) continue;
+    section(step.title);
+    for (const field of fields) {
+      rowsFor(field.label, remaining.get(field.name)).forEach(row);
+      remaining.delete(field.name);
+    }
   }
-
-  return buildPdf(lines);
+  if (remaining.size) {
+    section(params.steps?.length ? "Additional submitted information" : "Submitted information");
+    for (const [key, value] of remaining) rowsFor(labelFor(key), value).forEach(row);
+  }
+  pdf.end();
+  return result;
 }

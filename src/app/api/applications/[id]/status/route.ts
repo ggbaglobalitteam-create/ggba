@@ -1,3 +1,4 @@
+import { notifyAssignedAgent } from "@/lib/whatsapp/agentUpdates";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -109,7 +110,7 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
     const objectPath = `applications/${id}/decision-letters/${status.toLowerCase()}_${Date.now()}_${safeName}`;
 
     try {
-      const uploaded = await uploadToSupabaseS3({ objectPath, file: decisionLetterFile });
+      const uploaded = await uploadToSupabaseS3({ objectPath, file: decisionLetterFile, private: true });
       letterUrl = uploaded.publicUrl;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown storage error";
@@ -194,6 +195,8 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
 
     return updatedApp;
   });
+
+  await notifyAssignedAgent({ event: "APPLICATION_STATUS_CHANGED", key: updated.updatedAt.toISOString(), applicationId: id, actorId: userId, action: "Application status updated" }).catch(() => console.error("Agent notification failed"));
 
   if (notifyApplicant && app.applicant?.email) {
     try {

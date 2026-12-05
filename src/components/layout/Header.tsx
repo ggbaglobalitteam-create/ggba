@@ -34,6 +34,7 @@ export default function Header() {
         // { name: "Visa Application Centre", href: "/pages/international-application-centre" },
         { name: "Belarus", href: "/pages/llc-ggba-global" },
         { name: "Georgia", href: "/pages/s-b-georgia-llc" },
+        { name: "Trusted partners", href: "/partners" },
         { name: "About us", href: "/pages/about-ggba-global" },
         { name: "Events", href: "/events" },
         { name: "Contact Us", href: "/pages/contact" },

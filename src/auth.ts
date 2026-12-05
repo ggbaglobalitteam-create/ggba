@@ -1,15 +1,17 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import { createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 
+import { allowAuthAttempt, hashAuthToken } from "@/lib/authThrottle";
 import { prisma } from "@/lib/prisma";
 
 const credentialsSchema = z.object({
   email: z.string().min(3),
   password: z.string().min(6).optional(),
-  autoLoginToken: z.string().min(16).optional(),
+  autoLoginToken: z.string().regex(/^[a-f0-9]{64}$/).optional(),
 });
 const authSecret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET;
 
@@ -20,10 +22,22 @@ type SessionUserExtras = {
 };
 
 type TokenExtras = {
+  credentialVersion?: string;
+  signedInAt?: number;
+  lastActiveAt?: number;
   userId?: string;
   role?: string;
   image?: string | null;
 };
+
+function credentialVersion(password: string | null) {
+  return createHash("sha256").update(password ?? "").digest("hex");
+}
+
+function timeoutMs(value: string | undefined) {
+  const minutes = Number(value);
+  return Number.isFinite(minutes) && minutes > 0 ? minutes * 60_000 : 0;
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -51,50 +65,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const isEmail = identifier.includes("@");
         const normalizedEmail = identifier.toLowerCase();
 
-        // 1. Single-use Auto-Login Token (issued immediately upon OTP verification)
         if (autoLoginToken) {
-          const verificationRecord = await prisma.verificationToken.findFirst({
-            where: {
-              identifier: normalizedEmail,
-              token: autoLoginToken,
-              expires: { gte: new Date() },
-            },
+          const consumed = await prisma.verificationToken.deleteMany({
+            where: { identifier: `login:${normalizedEmail}`, token: hashAuthToken(autoLoginToken), expires: { gt: new Date() } },
           });
+          if (consumed.count !== 1) return null;
+        } else if (!password || !(await allowAuthAttempt("login-password", normalizedEmail, 15, 10 * 60_000))) return null;
 
-          if (!verificationRecord) return null;
-
-          // Consume token immediately (single-use)
-          await prisma.verificationToken.deleteMany({
-            where: { token: autoLoginToken },
-          });
-
-          const user = await prisma.user.findUnique({
-            where: { email: normalizedEmail },
-          });
-
-          if (!user || user.suspended) return null;
-
-          return {
-            id: user.id,
-            email: user.email,
-            name: `${user.firstName} ${user.lastName}`.trim(),
-            role: user.role,
-            image: user.avatar,
-          };
-        }
-
-        // 2. Standard Password Login
-        if (!password) return null;
-
-        const user = isEmail
+        const user = autoLoginToken || isEmail
           ? await prisma.user.findUnique({ where: { email: normalizedEmail } })
           : await prisma.user.findFirst({ where: { phone: identifier } });
-        if (!user || !user.password) return null;
-        if (user.suspended) return null;
-        if (!user.emailVerified && user.role !== "ADMIN") return null;
-
-        const ok = await bcrypt.compare(password, user.password);
-        if (!ok) return null;
+        if (!user || user.suspended || (!user.emailVerified && user.role !== "ADMIN")) return null;
+        if (!autoLoginToken && (!user.password || !password || !(await bcrypt.compare(password, user.password)))) {
+          return null;
+        }
 
         // Login tracking for inactivity reminders. Best-effort: a logging
         // failure must never block sign-in.
@@ -119,16 +103,32 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, user, trigger, session }) {
+    async jwt({ token, user }) {
+      const current = token as TokenExtras;
+      const userId = user?.id ?? current.userId;
+      if (!userId) return null;
+      const now = Date.now();
+      const idle = timeoutMs(process.env.SESSION_IDLE_MINUTES);
+      const absolute = timeoutMs(process.env.SESSION_MAX_MINUTES);
+      const account = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { password: true, role: true, suspended: true, avatar: true },
+      });
+      if (!account || account.suspended) return null;
+
+      const version = credentialVersion(account.password);
       if (user) {
-        const u = user as SessionUserExtras;
-        if (u.id) (token as TokenExtras).userId = u.id;
-        if (u.role) (token as TokenExtras).role = u.role;
-        if (u.image) (token as TokenExtras).image = u.image;
+        current.signedInAt = now;
+        current.credentialVersion = version;
+      } else if (current.credentialVersion !== version || !current.signedInAt || !current.lastActiveAt
+        || (idle && now - current.lastActiveAt >= idle)
+        || (absolute && now - current.signedInAt >= absolute)) {
+        return null;
       }
-      if (trigger === "update" && (session as { image?: string | null })?.image !== undefined) {
-        (token as TokenExtras).image = (session as { image?: string | null }).image;
-      }
+      current.userId = userId;
+      current.role = account.role;
+      current.image = account.avatar;
+      current.lastActiveAt = now;
       return token;
     },
     async session({ session, token }) {

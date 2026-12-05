@@ -17,19 +17,21 @@ export interface NotifyAdminPayload {
   title: string;
   body: string;
   applicationId?: string;
+  attachments?: Parameters<typeof sendEmail>[0]["attachments"];
+  skipInApp?: boolean;
   metadata?: Record<string, string | number | boolean | null | undefined>;
   actionUrl?: string;
   actionText?: string;
 }
 
 export function getAdminRecipientEmails(): string[] {
-  const primaryAdmin = process.env.ADMIN_NOTIFY_EMAIL ;
+  const recipients = (process.env.ADMIN_NOTIFY_EMAIL ?? "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
   // On production server, include support@ggbaglobal.com.
   // On local/dev environment, do not send to support@ggbaglobal.com.
   if (isProductionEmailEnabled()) {
-    return [primaryAdmin, "support@ggbaglobal.com"];
+    recipients.push(process.env.APPLICATION_SUPPORT_EMAIL?.trim().toLowerCase() || "support@ggbaglobal.com");
   }
-  return [primaryAdmin];
+  return [...new Set(recipients)];
 }
 
 const EVENT_BADGES: Record<AdminEventType, { label: string; color: string; bg: string }> = {
@@ -187,7 +189,7 @@ export async function notifyAdminOnEvent(payload: NotifyAdminPayload): Promise<v
       select: { id: true },
     });
 
-    if (admins.length > 0) {
+    if (!payload.skipInApp && admins.length > 0) {
       let notifType: NotificationType = NotificationType.SYSTEM;
       if (payload.eventType === "FORM_SUBMITTED" || payload.eventType === "APPLICATION_CREATED") {
         notifType = NotificationType.APPLICATION_SUBMITTED;
@@ -221,6 +223,7 @@ export async function notifyAdminOnEvent(payload: NotifyAdminPayload): Promise<v
       to,
       subject: `[GGBA Admin Alert] ${payload.title}`,
       html: emailHtml,
+      attachments: payload.attachments,
       text: `${payload.title}\n\n${payload.body}\n\nTimestamp: ${new Date().toUTCString()}`,
     });
     console.log(`[notifyAdminOnEvent] Email successfully sent to ${to} for ${payload.eventType}`);

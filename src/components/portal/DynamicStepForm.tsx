@@ -85,7 +85,7 @@ function renderField(field: FieldConfig, value: unknown, onChange: (name: string
                         placeholder={field.placeholder}
                         required={field.required}
                         error={error}
-                        value={value}
+                        value={typeof value === "string" || typeof value === "number" ? value : ""}
                         onChange={(e) => onChange(field.name, e.target.value)}
                         className={`${field.className || ''} ${defaultInputClass}`}
                     />
@@ -102,7 +102,7 @@ function renderField(field: FieldConfig, value: unknown, onChange: (name: string
                         className={`w-full text-gray-900 placeholder-gray-400 border border-gray-300 rounded-xl px-4 py-3 text-sm shadow-sm transition-all resize-none min-h-[100px] focus:outline-none focus:border-[#C6A96A] focus:ring-[3px] focus:ring-[#C6A96A]/20 disabled:bg-[#F6F8FB] disabled:text-gray-500 disabled:cursor-not-allowed ${defaultInputClass}`}
                         placeholder={field.placeholder}
                         required={field.required}
-                        value={value}
+                        value={typeof value === "string" || typeof value === "number" ? value : ""}
                         onChange={(e) => onChange(field.name, e.target.value)}
                     ></textarea>
                     {error && <p className="text-xs text-rose-600 mt-1">{error}</p>}
@@ -118,7 +118,7 @@ function renderField(field: FieldConfig, value: unknown, onChange: (name: string
                     <select
                         className={`w-full text-gray-900 border border-gray-300 rounded-xl px-4 py-2.5 text-sm shadow-sm transition-all appearance-none focus:outline-none focus:border-[#C6A96A] focus:ring-[3px] focus:ring-[#C6A96A]/20 disabled:bg-[#F6F8FB] disabled:text-gray-500 disabled:cursor-not-allowed ${defaultInputClass} ${error ? 'border-rose-300 text-rose-900 focus:border-rose-500 focus:ring-rose-500/20' : ''}`}
                         required={field.required}
-                        value={value}
+                        value={typeof value === "string" || typeof value === "number" ? value : ""}
                         onChange={(e) => onChange(field.name, e.target.value)}
                         style={{ backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`, backgroundPosition: `right 0.5rem center`, backgroundRepeat: `no-repeat`, backgroundSize: `1.5em 1.5em`, paddingRight: `2.5rem` }}
                     >

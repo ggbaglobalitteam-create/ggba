@@ -1,4 +1,5 @@
 import {
+  Building2,
   Award,
   BarChart3,
   CalendarCheck,
@@ -26,6 +27,7 @@ import type { NavItem } from "@/components/portal/PortalDashboardLayout";
 
 export const agentNavigation: NavItem[] = [
   { title: "Dashboard", href: "/portal/agent/dashboard", icon: <LayoutDashboard /> },
+  { title: "Assigned work", href: "/portal/assignments", icon: <Building2 /> },
   { title: "My Applicants", href: "/portal/agent/applicants", icon: <Users /> },
   { title: "Upload Documents", href: "/portal/agent/upload-documents", icon: <UploadCloud /> },
   { title: "Payment", href: "/portal/agent/payment", icon: <CreditCard /> },
@@ -41,6 +43,7 @@ export const agentNavigation: NavItem[] = [
 
 export const applicantNavigation: NavItem[] = [
   { title: "Dashboard", href: "/portal/applicant/dashboard", icon: <LayoutDashboard /> },
+  { title: "Assigned work", href: "/portal/assignments", icon: <Building2 /> },
   { title: "Apply", href: "/portal/applicant/application-form?new=1", icon: <FileText /> },
   { title: "Upload Documents", href: "/portal/applicant/upload-documents", icon: <UploadCloud /> },
   { title: "Payment", href: "/portal/applicant/payment", icon: <CreditCard /> },
@@ -62,6 +65,8 @@ export const adminNavigation: NavItem[] = [
   { title: "Tutorials", href: "/portal/tutorials", icon: <PlayCircle /> },
   { title: "Manage videos", href: "/portal/admin/tutorials", icon: <PlayCircle /> },
   { title: "Email Broadcast", href: "/portal/admin/emails", icon: <Mail /> },
+  { title: "WhatsApp", href: "/portal/admin/whatsapp", icon: <MessageSquare /> },
+  { title: "Organizations", href: "/portal/admin/organizations", icon: <Building2 /> },
   { title: "Form Configs", href: "/portal/admin/form-configs", icon: <SlidersHorizontal /> },
   { title: "Assistant Q&A", href: "/portal/admin/faq", icon: <HelpCircle /> },
   { title: "My Profile", href: "/portal/admin/profile", icon: <User /> },

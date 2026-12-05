@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   // Lookup valid token in VerificationToken table
   const verificationRecord = await prisma.verificationToken.findFirst({
     where: {
-      identifier: email,
+      identifier: `reset:${email}`,
       token: tokenHash,
       expires: {
         gt: new Date(),
@@ -53,16 +53,15 @@ export async function POST(req: Request) {
 
   const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-  // Update password & delete used token in transaction
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: user.id },
-      data: { password: hashedPassword },
-    }),
-    prisma.verificationToken.deleteMany({
-      where: { identifier: email },
-    }),
-  ]);
+  const reset = await prisma.$transaction(async (tx) => {
+    const consumed = await tx.verificationToken.deleteMany({
+      where: { identifier: `reset:${email}`, token: tokenHash, expires: { gt: new Date() } },
+    });
+    if (consumed.count !== 1) return false;
+    await tx.user.update({ where: { id: user.id }, data: { password: hashedPassword } });
+    return true;
+  });
+  if (!reset) return jsonError(400, "Password reset link is invalid or has expired", "INVALID_OR_EXPIRED_TOKEN");
 
   const userName = `${user.firstName} ${user.lastName}`.trim();
 

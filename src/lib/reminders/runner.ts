@@ -1,3 +1,4 @@
+import { queueWhatsAppUpdate } from "@/lib/whatsapp/queue";
 import { prisma } from "@/lib/prisma";
 import { createNotifications } from "@/lib/notifications";
 import {
@@ -12,7 +13,6 @@ import {
   isAgentKycComplete,
   isApplicationPendingWork,
   isReminderDryRun,
-  pendingWorkDedupeKey,
   summarizePendingApplication,
   type PendingApplicationSummary,
   type ReminderConfig,
@@ -49,7 +49,7 @@ async function loadHistory(rule: ReminderRule, userIds: string[]): Promise<Histo
   if (!userIds.length) return map;
 
   const logs = await prisma.reminderLog.findMany({
-    where: { rule, userId: { in: userIds }, status: "SENT" },
+    where: { rule, userId: { in: userIds }, channel: "EMAIL", status: { in: ["SENT", "CLAIMED"] } },
     select: { userId: true, createdAt: true },
     orderBy: { createdAt: "desc" },
   });
@@ -65,6 +65,14 @@ async function loadHistory(rule: ReminderRule, userIds: string[]): Promise<Histo
   return map;
 }
 
+async function claimReminder(userId: string, rule: ReminderRule, dedupeKey: string) {
+  const result = await prisma.reminderLog.createMany({
+    data: [{ userId, rule, dedupeKey, channel: "EMAIL", status: "CLAIMED" }],
+    skipDuplicates: true,
+  });
+  return result.count === 1;
+}
+
 async function recordReminder(params: {
   userId: string;
   rule: ReminderRule;
@@ -72,22 +80,12 @@ async function recordReminder(params: {
   status: "SENT" | "FAILED";
   error?: string;
 }) {
-  try {
-    await prisma.reminderLog.create({
-      data: {
-        userId: params.userId,
-        rule: params.rule,
-        dedupeKey: params.dedupeKey,
-        channel: "EMAIL",
-        status: params.status,
-        error: params.error?.slice(0, 1000),
-      },
-    });
-  } catch (error) {
-    const code = (error as { code?: string })?.code;
-    if (code === "P2002") return; // same window already recorded
-    throw error;
-  }
+  await prisma.reminderLog.update({
+    where: { userId_rule_dedupeKey_channel: {
+      userId: params.userId, rule: params.rule, dedupeKey: params.dedupeKey, channel: "EMAIL",
+    } },
+    data: { status: params.status, error: params.error?.slice(0, 1000) },
+  });
 }
 
 async function notifyInApp(userId: string, title: string, body: string) {
@@ -133,7 +131,7 @@ export async function runKycReminders(
           address: true,
           businessRegistrationNo: true,
           taxId: true,
-          documents: { select: { type: true } },
+          documents: { select: { type: true, status: true } },
         },
       },
     },
@@ -148,7 +146,7 @@ export async function runKycReminders(
   const dedupeKey = dailyDedupeKey(now);
 
   for (const user of users) {
-    const documentTypes = (user.agent?.documents ?? []).map((doc) => doc.type);
+    const documentTypes = (user.agent?.documents ?? []).filter((doc) => doc.status !== "REJECTED").map((doc) => doc.type);
     if (!user.agent || isAgentKycComplete(user.agent, documentTypes)) {
       result.skipped += 1;
       continue;
@@ -174,6 +172,15 @@ export async function runKycReminders(
     }
 
     try {
+      if (!(await claimReminder(user.id, "KYC_INCOMPLETE", dedupeKey))) {
+        result.skipped += 1;
+        continue;
+      }
+      await queueWhatsAppUpdate({
+        event: "KYC_INCOMPLETE", key: dedupeKey, userId: user.id,
+        path: "/portal/agent/upload-documents/self",
+
+      }).catch(() => console.error("Could not queue WhatsApp reminder", "KYC_INCOMPLETE"));
       await sendKycReminderEmail({
         to: user.email,
         firstName: user.firstName,
@@ -263,6 +270,15 @@ export async function runInactiveReminders(
     }
 
     try {
+      if (!(await claimReminder(user.id, "INACTIVE", dedupeKey))) {
+        result.skipped += 1;
+        continue;
+      }
+      await queueWhatsAppUpdate({
+        event: "INACTIVE", key: dedupeKey, userId: user.id,
+        path: "/portal/agent/dashboard",
+
+      }).catch(() => console.error("Could not queue WhatsApp reminder", "INACTIVE"));
       await sendInactiveReminderEmail({
         to: user.email,
         firstName: user.firstName,
@@ -386,7 +402,7 @@ export async function runPendingWorkReminders(
       (min, item) => (item.updatedAt < min ? item.updatedAt : min),
       entry.items[0].updatedAt
     );
-    const dedupeKey = pendingWorkDedupeKey(entry.items.map((item) => item.id));
+    const dedupeKey = dailyDedupeKey(now);
     const decision = decideSend({
       now,
       eligibleSince: oldest,
@@ -417,6 +433,15 @@ export async function runPendingWorkReminders(
     }
 
     try {
+      if (!(await claimReminder(entry.agentUserId, "PENDING_WORK", dedupeKey))) {
+        result.skipped += 1;
+        continue;
+      }
+      await queueWhatsAppUpdate({
+        event: "PENDING_WORK", key: dedupeKey, userId: entry.agentUserId,
+        path: entry.items.length === 1 ? `/portal/agent/upload-documents/${entry.items[0].id}` : "/portal/agent/upload-documents",
+        applicationId: entry.items.length === 1 ? entry.items[0].id : undefined,
+      }).catch(() => console.error("Could not queue WhatsApp reminder", "PENDING_WORK"));
       await sendPendingWorkReminderEmail({
         to: entry.agentEmail,
         firstName: entry.agentFirstName,

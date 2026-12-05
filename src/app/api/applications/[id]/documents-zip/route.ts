@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
+import { readStoredDocument } from "@/lib/storage/supabaseS3";
 import { createZip } from "@/lib/zip";
 
 function cleanFileName(value: string) {
@@ -62,10 +63,9 @@ export async function GET(_req: Request, ctx: { params: { id: string } }) {
   const entries = [];
 
   for (const doc of fileDocs) {
-    const response = await fetch(doc.fileUrl as string);
-    if (!response.ok) continue;
-
-    const data = new Uint8Array(await response.arrayBuffer());
+    const file = await readStoredDocument(doc.fileUrl!).catch(() => null);
+    if (!file?.Body) return jsonError(502, "A document could not be loaded", "FILE_FETCH_FAILED");
+    const data = await file.Body.transformToByteArray();
     const fileName = ensureUniqueFileName(
       cleanFileName(doc.name || doc.documentId || `document_${doc.id}`),
       usedNames

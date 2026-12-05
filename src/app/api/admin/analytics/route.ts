@@ -1,3 +1,6 @@
+import { summarizeAgentFunnel } from "@/lib/analytics/agentFunnel";
+import { VISA_CONFIGS } from "@/lib/visaConfig";
+import { normalizeVisaConfig } from "@/lib/visaConfigSchema";
 import { NextRequest, NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
@@ -186,37 +189,41 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    let previousSessions: number | null = null;
-    let previousStep: FunnelStep | null = null;
-
+    let previous: Map<string, number> | undefined;
     const funnel = FUNNEL_STEPS.map((step) => {
-      const store = firstByStep.get(step)!;
-      const sessions = store.size;
+      const candidates = firstByStep.get(step)!;
+      const reached = new Map<string, number>();
       const deltas: number[] = [];
-
-      if (previousStep) {
-        const previousStore = firstByStep.get(previousStep)!;
-        store.forEach((time, sessionId) => {
-          const earlier = previousStore.get(sessionId);
-          if (earlier !== undefined && time >= earlier) deltas.push((time - earlier) / 1000);
-        });
+      for (const [sessionId, time] of candidates.entries()) {
+        const earlier = previous?.get(sessionId);
+        if (!previous || (earlier !== undefined && time >= earlier)) {
+          reached.set(sessionId, time);
+          if (earlier !== undefined) deltas.push((time - earlier) / 1000);
+        }
       }
-
-      const conversion =
-        previousSessions && previousSessions > 0 ? sessions / previousSessions : null;
-      const row = {
-        step,
-        label: FUNNEL_STEP_LABELS[step],
-        sessions,
-        conversionFromPrevious: conversion,
-        dropOff: conversion === null ? null : Math.max(0, 1 - conversion),
+      const conversion = previous?.size ? reached.size / previous.size : null;
+      previous = reached;
+      return {
+        step, label: FUNNEL_STEP_LABELS[step], sessions: reached.size,
+        conversionFromPrevious: conversion, dropOff: conversion === null ? null : 1 - conversion,
         medianSecondsFromPrevious: median(deltas),
       };
-
-      previousSessions = sessions;
-      previousStep = step;
-      return row;
     });
+
+    const parsedDays = Number(process.env.ANALYTICS_ABANDONMENT_DAYS);
+    const abandonmentDays = Number.isSafeInteger(parsedDays) && parsedDays > 0 ? parsedDays : null;
+    const [cases, overrides] = await Promise.all([
+      prisma.application.findMany({
+        where: { agentId: { not: null }, createdAt: { gte: since } },
+        select: { visaConfigKey: true, formData: true, updatedAt: true },
+        orderBy: { createdAt: "desc" }, take: 10_001,
+      }),
+      prisma.visaConfigOverride.findMany({ where: { status: "PUBLISHED" }, select: { configKey: true, config: true } }),
+    ]);
+    const labels = Object.fromEntries(Object.entries(VISA_CONFIGS).map(([key, config]) => [key, config.steps.map((step) => step.title)]));
+    for (const override of overrides) labels[override.configKey] = normalizeVisaConfig(override.config).steps.map((step) => step.title);
+    const agentFunnel = summarizeAgentFunnel(cases.slice(0, 10_000), labels,
+      abandonmentDays ? new Date(now.getTime() - abandonmentDays * 86_400_000) : new Date(0));
 
     const traffic = {
       totalSessions: pageViewSessions.size,
@@ -258,6 +265,9 @@ export async function GET(req: NextRequest) {
       period,
       range: { days, since: since.toISOString() },
       funnel,
+      agentFunnel,
+      abandonmentDays,
+      agentFunnelTruncated: cases.length > 10_000,
       traffic,
       baselineNote:
         "Event collection starts when analytics ships; earlier traffic is not backfilled.",

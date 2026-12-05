@@ -27,20 +27,13 @@ export default async function middleware(req: NextRequest) {
 
   if (!path.startsWith("/portal")) return NextResponse.next();
 
+  if (PUBLIC_PORTAL_PATHS.has(path)) return NextResponse.next();
   const token = await getAuthToken(req);
-
-  if (PUBLIC_PORTAL_PATHS.has(path)) {
-    if (!token) return NextResponse.next();
-    const url = nextUrl.clone();
-    url.pathname = "/portal";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
 
   if (!token) {
     const url = nextUrl.clone();
     url.pathname = "/portal/login";
-    url.searchParams.set("from", path);
+    url.searchParams.set("from", path + nextUrl.search);
     return NextResponse.redirect(url);
   }
 

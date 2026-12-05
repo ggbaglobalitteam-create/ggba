@@ -6,3 +6,9 @@
 
 [functions."analytics-retention"]
   schedule = "0 4 * * 0"
+
+[functions."whatsapp"]
+  schedule = "* * * * *"
+
+[functions."document-assessment"]
+  schedule = "*/5 * * * *"

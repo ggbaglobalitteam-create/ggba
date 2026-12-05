@@ -93,7 +93,7 @@ function runFieldValidation(field: FieldConfig, value: unknown): string | null {
     if (validation.pattern) {
       try {
         const re = new RegExp(String(validation.pattern));
-        if (!re.test(value)) return validation.message || `${field.label} has invalid format`;
+        if (!re.test(value)) return typeof validation.message === "string" && validation.message || `${field.label} has invalid format`;
       } catch {
         // Ignore invalid regex patterns in config to avoid hard-failing form usage.
       }

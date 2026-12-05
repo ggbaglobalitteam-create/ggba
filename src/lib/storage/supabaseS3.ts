@@ -1,4 +1,4 @@
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
 type SupabaseS3Config = {
   bucket: string;
@@ -79,19 +79,20 @@ function toPublicObjectUrl(bucket: string, objectPath: string): string | null {
   return `${base}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encodedPath}`;
 }
 
-export async function uploadToSupabaseS3(params: { objectPath: string; file: File }) {
+export async function uploadToSupabaseS3(params: { objectPath: string; file: File; private?: boolean }) {
   const { objectPath, file } = params;
   const { client, config } = getClient();
+  const bucket = params.private ? readRequiredEnv("SUPABASE_PRIVATE_STORAGE_BUCKET") : config.bucket;
   const body = Buffer.from(await file.arrayBuffer());
 
   try {
     await client.send(
       new PutObjectCommand({
-        Bucket: config.bucket,
+        Bucket: bucket,
         Key: objectPath,
         Body: body,
         ContentType: file.type || "application/octet-stream",
-        CacheControl: "public, max-age=31536000, immutable",
+        CacheControl: params.private ? "private, no-store" : "public, max-age=31536000, immutable",
       })
     );
   } catch (error: unknown) {
@@ -108,8 +109,29 @@ export async function uploadToSupabaseS3(params: { objectPath: string; file: Fil
   }
 
   return {
-    bucket: config.bucket,
+    bucket,
     objectPath,
-    publicUrl: toPublicObjectUrl(config.bucket, objectPath),
+    publicUrl: params.private
+      ? `/api/secure-files/${objectPath.split("/").map(encodeURIComponent).join("/")}`
+      : toPublicObjectUrl(bucket, objectPath),
   };
+}
+
+export async function readStoredDocument(url: string) {
+  const { client, config } = getClient();
+  const prefix = "/api/secure-files/";
+  const legacyPrefix = toPublicObjectUrl(config.bucket, "");
+  const isPrivate = url.startsWith(prefix);
+  if (!isPrivate && (!legacyPrefix || !url.startsWith(legacyPrefix))) {
+    throw new Error("Unrecognized document storage reference");
+  }
+  const objectPath = url.slice((isPrivate ? prefix : legacyPrefix!).length).split("/").map(decodeURIComponent);
+  if (objectPath.length < 4 || !["applications", "agents"].includes(objectPath[0])
+    || objectPath.some((part) => !part || part === "." || part === ".." || /[\\/]/.test(part))) {
+    throw new Error("Invalid document storage reference");
+  }
+  return client.send(new GetObjectCommand({
+    Bucket: isPrivate ? readRequiredEnv("SUPABASE_PRIVATE_STORAGE_BUCKET") : config.bucket,
+    Key: objectPath.join("/"),
+  }));
 }

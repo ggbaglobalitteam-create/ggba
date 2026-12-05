@@ -1,3 +1,6 @@
+import { allowAuthAttempt, hashAuthToken } from "@/lib/authThrottle";
+import { normalizeWhatsAppPhone } from "@/lib/whatsapp/policy";
+import { randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
@@ -16,6 +19,7 @@ const bodySchema = z.object({
   password: z.string().min(6),
   role: z.enum(["applicant", "agent"]).default("applicant"),
   phone: z.string().min(3).optional(),
+  whatsappUtility: z.boolean().default(false),
 });
 
 function jsonError(status: number, error: string, code?: string) {
@@ -35,9 +39,12 @@ export async function POST(req: Request) {
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) return jsonError(409, EMAIL_EXISTS_MESSAGE, "EMAIL_EXISTS");
 
+  const consentPhone = normalizeWhatsAppPhone(phone);
+  if (parsed.data.whatsappUtility && !consentPhone) return jsonError(400, "Use a phone number with its country code for WhatsApp.");
   const hashed = await bcrypt.hash(password, 10);
 
-  const created = await prisma.user.create({
+  const created = await prisma.$transaction(async (tx) => {
+    const user = await tx.user.create({
     data: {
       firstName,
       lastName,
@@ -64,30 +71,34 @@ export async function POST(req: Request) {
       emailVerified: true,
       createdAt: true,
     },
+      });
+    if (parsed.data.whatsappUtility && consentPhone) await tx.whatsAppConsent.create({
+      data: { userId: user.id, phone: consentPhone, purpose: "UTILITY", granted: true },
+    });
+    return user;
   });
 
   // Generate OTP and store in VerificationToken for 10 minutes.
   // In production you would send this OTP via email/SMS.
-  const otp = String(Math.floor(100000 + Math.random() * 900000));
-  const expires = new Date(Date.now() + 10 * 60 * 1000);
-
-  await prisma.verificationToken.deleteMany({
-    where: { identifier: email },
-  });
-
-  await prisma.verificationToken.create({
-    data: {
-      identifier: email,
-      token: otp,
-      expires,
-    },
-  });
+  if (!(await allowAuthAttempt("otp-send", email, 3, 10 * 60_000))) return jsonError(429, "Please wait before requesting a new code.");
+  const otp = String(randomInt(100000, 1000000));
+  const identifierKey = `otp:${email}`;
+  await prisma.$transaction([
+    prisma.verificationToken.deleteMany({ where: { identifier: identifierKey } }),
+    prisma.verificationToken.create({
+      data: {
+        identifier: identifierKey, token: hashAuthToken(`${identifierKey}:${otp}`),
+        expires: new Date(Date.now() + 10 * 60_000),
+      },
+    }),
+  ]);
 
   try {
     await sendVerificationOtpEmail({
       to: email,
       firstName,
       otp,
+      agentOnboarding: role === "agent",
     });
   } catch (error) {
     console.error("Failed to send verification OTP email", { email, error });
@@ -113,8 +124,7 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       user: created,
-      otp: process.env.NODE_ENV === "development" ? otp : undefined,
-    },
+      },
     { status: 201 }
   );
 }

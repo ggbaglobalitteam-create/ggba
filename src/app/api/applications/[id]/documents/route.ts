@@ -1,3 +1,4 @@
+import { notifyAssignedAgent } from "@/lib/whatsapp/agentUpdates";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -7,8 +8,8 @@ import { uploadToSupabaseS3 } from "@/lib/storage/supabaseS3";
 import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
 
 const metaSchema = z.object({
-  documentId: z.string().min(1),
-  name: z.string().min(1).optional(),
+  documentId: z.string().regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}$/),
+  name: z.string().trim().min(1).max(150).optional(),
 });
 
 export async function POST(req: Request, ctx: { params: { id: string } }) {
@@ -56,7 +57,7 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
 
   let fileUrl: string | null = null;
   try {
-    const uploaded = await uploadToSupabaseS3({ objectPath, file });
+    const uploaded = await uploadToSupabaseS3({ objectPath, file, private: true });
     fileUrl = uploaded.publicUrl;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown storage error";
@@ -83,6 +84,8 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
       verificationNote: null,
     },
   });
+
+  await notifyAssignedAgent({ event: "APPLICATION_DOCUMENT_UPLOADED", key: `${doc.id}:${doc.updatedAt.toISOString()}`, applicationId: id, actorId: userId, action: "Application document uploaded", upload: true }).catch(() => console.error("Agent notification failed"));
 
   notifyAdminOnEvent({
     eventType: "DOCUMENT_UPLOADED",
