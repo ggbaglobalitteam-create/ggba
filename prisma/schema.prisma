@@ -332,6 +332,7 @@ model AnalyticsEvent {
   name       String
   userId     String?
   sessionId  String
+  visitorId  String?
   path       String?
   country    String?
   properties Json     @default("{}")
@@ -339,6 +340,7 @@ model AnalyticsEvent {
 
   @@index([name, createdAt])
   @@index([sessionId, createdAt])
+  @@index([visitorId, createdAt])
 }
 
 model MarketingAsset {

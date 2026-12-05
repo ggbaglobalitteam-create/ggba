@@ -2,22 +2,7 @@
 
 import { useEffect, useRef, Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-
-const STORAGE_KEY = "ggba_vid";
-
-function getOrCreateVisitorId(): string {
-  if (typeof window === "undefined") return "anon";
-  try {
-    let vid = localStorage.getItem(STORAGE_KEY);
-    if (!vid) {
-      vid = "v_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now().toString(36);
-      localStorage.setItem(STORAGE_KEY, vid);
-    }
-    return vid;
-  } catch {
-    return "anon";
-  }
-}
+import { getAnalyticsVisitorId } from "@/lib/analytics/track";
 
 function TrackerContent() {
   const pathname = usePathname();
@@ -42,7 +27,7 @@ function TrackerContent() {
     if (lastTrackedPath.current === fullPath) return;
     lastTrackedPath.current = fullPath;
 
-    const visitorId = getOrCreateVisitorId();
+    const visitorId = getAnalyticsVisitorId();
     const payload = JSON.stringify({
       path: fullPath,
       referrer: typeof document !== "undefined" ? document.referrer : "",

@@ -3,16 +3,15 @@ import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
-import {
-  isAnalyticsEventName,
-  sanitizeProperties,
-} from "@/lib/analytics/events";
+import { isAnalyticsEventName, sanitizeProperties } from "@/lib/analytics/events";
+import { extractRequestGeo } from "@/lib/analytics/geo";
 
 export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   name: z.string().min(1).max(60),
   sessionId: z.string().min(8).max(80),
+  visitorId: z.string().min(8).max(100).optional(),
   path: z.string().max(300).optional(),
   properties: z
     .record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()]))
@@ -56,15 +55,17 @@ export async function POST(request: NextRequest) {
 
   const session = await auth().catch(() => null);
   const userId = (session?.user as { id?: string } | undefined)?.id ?? null;
+  const geo = extractRequestGeo(request.headers);
 
   try {
     await prisma.analyticsEvent.create({
       data: {
         name: parsed.data.name,
         sessionId: parsed.data.sessionId,
+        visitorId: parsed.data.visitorId ?? null,
         userId,
         path: parsed.data.path,
-        country: request.headers.get("x-vercel-ip-country") || null,
+        country: geo.country,
         properties: sanitizeProperties(parsed.data.properties),
       },
     });
