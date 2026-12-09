@@ -34,10 +34,15 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const supportWhatsAppNumber =
+    process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP_NUMBER ||
+    process.env.SUPPORT_WHATSAPP_NUMBER ||
+    "";
+
   return (
     <html lang="en" className="scroll-smooth">
       <body className={`${inter.className} antialiased selection:bg-accent selection:text-white bg-background text-foreground`}>
-        <RootProviders>
+        <RootProviders supportWhatsAppNumber={supportWhatsAppNumber}>
           <Header />
           <main className="min-h-screen">
             {children}

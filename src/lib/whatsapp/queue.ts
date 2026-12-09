@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { isNotInAllowedListError } from "./client";
 import { metaRequest, metaUrl } from "./meta";
 import { normalizeWhatsAppPhone } from "./policy";
 
@@ -120,12 +121,23 @@ export async function dispatchWhatsAppBatch() {
           data: { status: "ACCEPTED", providerMessageId },
         });
       } else {
-        const retry = response.status === 429 && row.attempts < 3;
+        const metaError = response.data?.error;
+        const errorText = metaError?.message
+          ? `${metaError.code ? `(#${metaError.code}) ` : ""}${metaError.message}`
+          : `Meta HTTP ${response.status}`;
+        const skippedNotAllowed = isNotInAllowedListError(metaError?.code, errorText);
+        const retry = !skippedNotAllowed && response.status === 429 && row.attempts < 3;
         await prisma.whatsAppMessageLog.updateMany({
           where: { id: row.id, status: "DISPATCHING" },
           data: {
-            status: retry ? "QUEUED" : response.status >= 500 ? "REVIEW" : "FAILED",
-            error: `Meta HTTP ${response.status}`,
+            status: skippedNotAllowed
+              ? "SKIPPED"
+              : retry
+                ? "QUEUED"
+                : response.status >= 500
+                  ? "REVIEW"
+                  : "FAILED",
+            error: errorText.slice(0, 1000),
             nextAttemptAt: new Date(Date.now() + 60_000 * 2 ** row.attempts),
           },
         });

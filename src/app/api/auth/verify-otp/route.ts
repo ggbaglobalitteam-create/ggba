@@ -1,11 +1,12 @@
 import { allowAuthAttempt, hashAuthToken } from "@/lib/authThrottle";
-import { queueWhatsAppUpdate } from "@/lib/whatsapp/queue";
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { sendVerificationSuccessEmail } from "@/lib/email/authEmails";
+import { isMissingWhatsAppTableError } from "@/lib/whatsapp/client";
+import { sendAgentKycPromptWhatsApp } from "@/lib/whatsapp/notifications";
 
 const bodySchema = z.object({
   email: z.string().email(),
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
     if (removed.count !== 1) return null;
     const verified = await tx.user.update({
       where: { email }, data: { emailVerified: new Date() },
-      select: { id: true, email: true, firstName: true, role: true },
+      select: { id: true, email: true, firstName: true, phone: true, role: true },
     });
     await tx.verificationToken.create({
       data: { identifier: `login:${email}`, token: hashAuthToken(autoLoginToken), expires: new Date(Date.now() + 5 * 60_000) },
@@ -59,10 +60,28 @@ export async function POST(req: Request) {
     console.error("Failed to send verification success email", { email, error });
   }
 
-  if (user.role === "AGENT") await queueWhatsAppUpdate({
-    event: "AGENT_KYC_REQUEST", key: user.id, userId: user.id,
-    path: "/portal/agent/upload-documents/self",
-  }).catch(() => console.error("Could not queue agent onboarding WhatsApp"));
+  if (user.role === "AGENT" && user.phone) {
+    let alreadyPrompted = false;
+    try {
+      const existingPrompt = await prisma.whatsAppMessageLog.findFirst({
+        where: { userId: user.id, templateName: "ggba_agent_kyc_prompt" },
+        select: { id: true },
+      });
+      alreadyPrompted = Boolean(existingPrompt);
+    } catch (err) {
+      if (!isMissingWhatsAppTableError(err)) {
+        alreadyPrompted = false;
+      }
+    }
+
+    if (!alreadyPrompted) {
+      sendAgentKycPromptWhatsApp({
+        userId: user.id,
+        firstName: user.firstName,
+        phone: user.phone,
+      }).catch((err) => console.error("Failed to send agent KYC WhatsApp prompt:", err));
+    }
+  }
 
   return NextResponse.json({
     ok: true,

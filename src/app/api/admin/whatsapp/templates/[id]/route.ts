@@ -107,7 +107,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
   if (!isMetaConfigured()) {
     return jsonError(
       503,
-      "Meta WhatsApp is not configured. Add WHATSAPP_API_VERSION, WHATSAPP_BUSINESS_ACCOUNT_ID and WHATSAPP_ACCESS_TOKEN, then try again.",
+      "Meta WhatsApp is not configured. Add WHATSAPP_BUSINESS_ACCOUNT_ID and WHATSAPP_ACCESS_TOKEN, then try again.",
       "META_NOT_CONFIGURED"
     );
   }

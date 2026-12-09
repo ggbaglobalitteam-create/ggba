@@ -143,7 +143,9 @@ export default function ApplicationFormPage() {
             delete next[fieldName];
             return next;
         });
-        applicationService.saveApplication(updatedFormState);
+        void applicationService
+            .scheduleSaveApplication(updatedFormState)
+            .catch((err) => console.error('Failed to autosave application form draft', err));
     };
 
     const handleNext = async () => {

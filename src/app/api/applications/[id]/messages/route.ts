@@ -1,4 +1,3 @@
-import { notifyAssignedAgent } from "@/lib/whatsapp/agentUpdates";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -6,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
 import { createNotifications, listAdminUserIds } from "@/lib/notifications";
 import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
+import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationService";
 
 const postSchema = z.object({
   content: z.string().min(1),
@@ -91,7 +91,16 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
     return created;
   });
 
-  await notifyAssignedAgent({ event: "APPLICATION_MESSAGE", key: msg.id, applicationId: id, actorId: userId, action: "New case message" }).catch(() => console.error("Agent notification failed"));
+  if (app.agentId && role !== "AGENT") {
+    notifyAgentOnApplicationEvent({
+      applicationId: id,
+      title: "New Application Message",
+      summary: `${role} posted a message: "${parsed.data.content.slice(0, 140)}${parsed.data.content.length > 140 ? "..." : ""}"`,
+      notificationType: "NEW_MESSAGE",
+      skipInApp: true, // already inserted inside the transaction above
+      portalPath: `/portal/agent/notifications`,
+    }).catch((err) => console.error("Agent message multi-channel alert failed:", err));
+  }
 
   if (role !== "ADMIN") {
     notifyAdminOnEvent({

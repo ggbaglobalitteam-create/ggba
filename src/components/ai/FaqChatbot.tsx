@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 
-import { whatsappSupportUrl } from "@/lib/whatsapp/policy";
 import AssistantPanel from "./AssistantPanel";
 import { useFaqEntries } from "./useFaqEntries";
 
@@ -19,11 +18,6 @@ export default function FaqChatbot() {
 
   return (
     <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
-      {open && pathname === "/" && (
-        <a className="rounded-xl bg-[#0F1B2D] px-4 py-3 text-white shadow"
-          href={whatsappSupportUrl(process.env.NEXT_PUBLIC_WHATSAPP_SUPPORT_NUMBER || "+995555970946") ?? "/pages/contact"}
-          target="_blank" rel="noopener noreferrer">WhatsApp support</a>
-      )}
       {open ? (
         <AssistantPanel entries={entries} suggestions={suggestions} onClose={() => setOpen(false)} />
       ) : null}

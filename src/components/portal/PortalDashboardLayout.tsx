@@ -39,8 +39,12 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
     const pathname = usePathname();
     const { logout, role } = useRole();
     const { data: session } = useSession();
+    const sessionUserId = (session?.user as { id?: string } | undefined)?.id;
+    const [profileAvatar, setProfileAvatar] = useState<string | null | undefined>(undefined);
+    const [profileName, setProfileName] = useState<string | undefined>(undefined);
 
-    const displayName = session?.user?.name || 'User';
+    const displayName = profileName || session?.user?.name || 'User';
+    const avatarSrc = profileAvatar !== undefined ? profileAvatar : session?.user?.image;
     const initials = displayName
         .split(' ')
         .filter(Boolean)
@@ -89,6 +93,38 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
             active = false;
         };
     }, [session?.user]);
+
+    useEffect(() => {
+        if (!sessionUserId) {
+            setProfileAvatar(undefined);
+            setProfileName(undefined);
+            return;
+        }
+        let active = true;
+
+        async function loadHeaderProfile() {
+            const res = await fetch('/api/user/profile').catch(() => null);
+            const json = await res?.json().catch(() => null);
+            if (!active || !res?.ok || !json) return;
+            setProfileAvatar(json.avatar ?? null);
+            const fullName = [json.firstName, json.lastName].filter(Boolean).join(' ').trim();
+            if (fullName) setProfileName(fullName);
+        }
+
+        function handleProfileUpdated(event: Event) {
+            const detail = (event as CustomEvent<{ avatar?: string | null; name?: string }>).detail;
+            if (!detail) return;
+            if ('avatar' in detail) setProfileAvatar(detail.avatar ?? null);
+            if (detail.name) setProfileName(detail.name);
+        }
+
+        void loadHeaderProfile();
+        window.addEventListener('ggba:profile-updated', handleProfileUpdated);
+        return () => {
+            active = false;
+            window.removeEventListener('ggba:profile-updated', handleProfileUpdated);
+        };
+    }, [sessionUserId]);
 
     const markAllRead = async () => {
         if (unreadCount <= 0) return;
@@ -248,8 +284,8 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                                 title="Manage Profile & Settings"
                             >
                                 <div className="w-9 h-9 bg-[#0F1B2D] border border-[#E5EAF2] rounded-full overflow-hidden flex items-center justify-center text-[#C6A96A] font-semibold text-sm shrink-0 group-hover:ring-2 group-hover:ring-[#C6A96A]/50 transition-all shadow-xs">
-                                    {session?.user?.image ? (
-                                        <img src={session.user.image} alt={displayName} className="w-full h-full object-cover" />
+                                    {avatarSrc ? (
+                                        <img src={avatarSrc} alt={displayName} className="w-full h-full object-cover" />
                                     ) : (
                                         initials
                                     )}

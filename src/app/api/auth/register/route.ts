@@ -6,8 +6,9 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
-import { sendVerificationOtpEmail } from "@/lib/email/authEmails";
+import { sendAgentKycUploadEmail, sendVerificationOtpEmail } from "@/lib/email/authEmails";
 import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
+import { sendAgentKycPromptWhatsApp } from "@/lib/whatsapp/notifications";
 
 const EMAIL_EXISTS_MESSAGE =
   "This email address is already in use or registered. Please sign-in with your login credentials. If unable, contact support!";
@@ -106,6 +107,20 @@ export async function POST(req: Request) {
   }
 
   if (created.role === "AGENT") {
+    // Auto Email + WhatsApp prompting the new Agent to upload KYC documents
+    sendAgentKycUploadEmail({
+      to: created.email,
+      firstName: created.firstName,
+    }).catch((err) => console.error("Agent KYC upload email error on register:", err));
+
+    if (created.phone) {
+      sendAgentKycPromptWhatsApp({
+        userId: created.id,
+        firstName: created.firstName,
+        phone: created.phone,
+      }).catch((err) => console.error("Agent KYC WhatsApp error on register:", err));
+    }
+
     notifyAdminOnEvent({
       eventType: "AGENT_REGISTERED",
       title: `New Agent Registered: ${firstName} ${lastName}`,

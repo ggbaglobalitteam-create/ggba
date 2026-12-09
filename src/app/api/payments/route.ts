@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
 import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
+import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationService";
 
 const bodySchema = z.object({
   applicationId: z.string().min(1),
@@ -55,6 +56,16 @@ export async function POST(req: Request) {
       method: parsed.data.method,
     },
   }).catch((err) => console.error("Admin notification error on payment:", err));
+
+  if (app.agentId) {
+    notifyAgentOnApplicationEvent({
+      applicationId: parsed.data.applicationId,
+      title: "Application Payment Recorded",
+      summary: `Payment of ${parsed.data.currency} ${parsed.data.amount} via ${parsed.data.method} was initiated.`,
+      notificationType: "SYSTEM",
+      portalPath: `/portal/agent/applicants/${parsed.data.applicationId}`,
+    }).catch((err) => console.error("Agent payment notification error:", err));
+  }
 
   return NextResponse.json(created, { status: 201 });
 }

@@ -182,7 +182,9 @@ function NewApplicantContent() {
             delete next[fieldName];
             return next;
         });
-        applicationService.saveApplication(updatedFormState, applicantId);
+        void applicationService
+            .scheduleSaveApplication(updatedFormState, applicantId)
+            .catch((err) => console.error('Failed to autosave applicant form draft', err));
     };
 
     const handleNext = async () => {

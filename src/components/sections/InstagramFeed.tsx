@@ -320,7 +320,9 @@ export default function InstagramFeed() {
 
       {activeItem ? <FeedModal item={activeItem} onClose={() => setActiveItem(null)} /> : null}
 
-      <style>{`
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         @keyframes ig-marquee {
           0% { transform: translateX(0); }
           100% { transform: translateX(-50%); }
@@ -337,7 +339,9 @@ export default function InstagramFeed() {
           .group[class*="ig-marquee"] { animation: none !important; }
           .ig-shimmer { animation: none !important; }
         }
-      `}</style>
+      `,
+        }}
+      />
     </section>
   );
 }

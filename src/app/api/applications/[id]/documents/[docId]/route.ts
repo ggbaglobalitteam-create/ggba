@@ -1,9 +1,9 @@
-import { notifyAssignedAgent } from "@/lib/whatsapp/agentUpdates";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
+import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationService";
 
 const bodySchema = z.object({
   status: z.enum(["VERIFIED", "REJECTED", "PENDING", "UPLOADED"]),
@@ -40,7 +40,16 @@ export async function PATCH(req: Request, ctx: { params: { id: string; docId: st
     },
   });
 
-  await notifyAssignedAgent({ event: "APPLICATION_DOCUMENT_REVIEWED", key: `${updated.id}:${updated.updatedAt.toISOString()}`, applicationId: id, actorId: userId, action: "Application document reviewed", upload: true }).catch(() => console.error("Agent notification failed"));
+  if (app.agentId) {
+    notifyAgentOnApplicationEvent({
+      applicationId: id,
+      title: `Document ${parsed.data.status}: ${updated.name}`,
+      summary: `Document "${updated.name}" status changed to ${parsed.data.status}.`,
+      note: parsed.data.note || null,
+      notificationType: "SYSTEM",
+      portalPath: `/portal/agent/upload-documents/${id}`,
+    }).catch((err) => console.error("Agent notification error on document review:", err));
+  }
 
   return NextResponse.json(updated);
 }

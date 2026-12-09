@@ -5,12 +5,13 @@ import { Button } from "./Button";
 
 type Preferences = { available: boolean; utility: boolean; marketing: boolean };
 
-export default function WhatsAppPreferences({ refresh }: { refresh: string }) {
+export default function WhatsAppPreferences({ refresh }: { refresh: string | number }) {
   const [preferences, setPreferences] = useState<Preferences>();
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
+    setStatus("");
     fetch("/api/user/whatsapp-consent", { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load WhatsApp preferences.");
@@ -22,6 +23,7 @@ export default function WhatsAppPreferences({ refresh }: { refresh: string }) {
 
   async function save() {
     setSaving(true);
+    setStatus("");
     try {
       const response = await fetch("/api/user/whatsapp-consent", {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(preferences),

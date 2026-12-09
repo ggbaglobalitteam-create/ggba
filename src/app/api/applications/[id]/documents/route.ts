@@ -1,4 +1,3 @@
-import { notifyAssignedAgent } from "@/lib/whatsapp/agentUpdates";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -6,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
 import { uploadToSupabaseS3 } from "@/lib/storage/supabaseS3";
 import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
+import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationService";
 
 const metaSchema = z.object({
   documentId: z.string().regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}$/),
@@ -85,8 +85,6 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
     },
   });
 
-  await notifyAssignedAgent({ event: "APPLICATION_DOCUMENT_UPLOADED", key: `${doc.id}:${doc.updatedAt.toISOString()}`, applicationId: id, actorId: userId, action: "Application document uploaded", upload: true }).catch(() => console.error("Agent notification failed"));
-
   notifyAdminOnEvent({
     eventType: "DOCUMENT_UPLOADED",
     title: `Document Uploaded: ${doc.name}`,
@@ -102,6 +100,16 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
       fileSize: `${(file.size / 1024).toFixed(1)} KB`,
     },
   }).catch((err) => console.error("Admin notification error on document upload:", err));
+
+  if (app.agentId) {
+    notifyAgentOnApplicationEvent({
+      applicationId: id,
+      title: `Document Uploaded: ${doc.name}`,
+      summary: `File "${file.name}" was uploaded for ${doc.name}.`,
+      notificationType: "SYSTEM",
+      portalPath: `/portal/agent/upload-documents/${id}`,
+    }).catch((err) => console.error("Agent notification error on document upload:", err));
+  }
 
   return NextResponse.json(doc, { status: 201 });
 }

@@ -28,37 +28,57 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
   const { currentStep, stepData } = parsed.data;
   const id = ctx.params.id;
 
-  const existing = await prisma.application.findUnique({
-    where: { id },
-    select: { id: true, applicantId: true, agentId: true, formData: true, updatedAt: true },
-  });
-  if (!existing) return jsonError(404, "Not found", "NOT_FOUND");
-  if (role === "APPLICANT" && existing.applicantId !== userId) return jsonError(403, "Forbidden", "FORBIDDEN");
-  if (role === "AGENT") {
-    const agent = await prisma.agent.findUnique({ where: { userId }, select: { id: true } });
-    if (!agent || existing.agentId !== agent.id) return jsonError(403, "Forbidden", "FORBIDDEN");
+  const safeData = Object.fromEntries(
+    Object.entries(stepData).filter(
+      ([key]) => !key.startsWith("__") && key !== "currentStep" && key !== "prefilledFields"
+    )
+  );
+
+  let merged: Record<string, unknown> = {};
+  let applicantId = "";
+  let saved = false;
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const existing = await prisma.application.findUnique({
+      where: { id },
+      select: { id: true, applicantId: true, agentId: true, formData: true, updatedAt: true },
+    });
+    if (!existing) return jsonError(404, "Not found", "NOT_FOUND");
+    if (role === "APPLICANT" && existing.applicantId !== userId) return jsonError(403, "Forbidden", "FORBIDDEN");
+    if (role === "AGENT") {
+      const agent = await prisma.agent.findUnique({ where: { userId }, select: { id: true } });
+      if (!agent || existing.agentId !== agent.id) return jsonError(403, "Forbidden", "FORBIDDEN");
+    }
+
+    const existingData =
+      existing.formData && typeof existing.formData === "object"
+        ? (existing.formData as Record<string, unknown>)
+        : {};
+    if (typeof existingData[SUBMITTED_AT_KEY] === "string") {
+      return jsonError(409, "Submitted applications cannot be edited", "FORM_LOCKED");
+    }
+
+    merged = {
+      ...existingData,
+      ...safeData,
+      currentStep,
+      __furthestStep: Math.max(currentStep, applicationProgress(existingData).step),
+    };
+    applicantId = existing.applicantId;
+
+    const result = await prisma.application.updateMany({
+      where: { id, updatedAt: existing.updatedAt },
+      data: { formData: merged as Prisma.InputJsonValue },
+    });
+    if (result.count > 0) {
+      saved = true;
+      break;
+    }
   }
 
-  const existingData =
-    existing.formData && typeof existing.formData === "object"
-      ? (existing.formData as Record<string, unknown>)
-      : {};
-  if (typeof existingData[SUBMITTED_AT_KEY] === "string") {
-    return jsonError(409, "Submitted applications cannot be edited", "FORM_LOCKED");
+  if (!saved) {
+    return jsonError(409, "The application changed. Reload and try again.", "STALE_APPLICATION");
   }
-  const safeData = Object.fromEntries(Object.entries(stepData).filter(([key]) =>
-    !key.startsWith("__") && key !== "currentStep" && key !== "prefilledFields"));
-  const merged: Record<string, unknown> = {
-    ...existingData, ...safeData, currentStep,
-    __furthestStep: Math.max(currentStep, applicationProgress(existingData).step),
-  };
-
-  const saved = await prisma.application.updateMany({
-    where: { id, updatedAt: existing.updatedAt },
-    data: { formData: merged as Prisma.InputJsonValue },
-  });
-
-  if (!saved.count) return jsonError(409, "The application changed. Reload and try again.", "STALE_APPLICATION");
 
   // Agent flow keeps applicant as a placeholder user initially; sync profile fields as they are entered.
   if (role === "AGENT") {
@@ -81,7 +101,7 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
     if (Object.keys(applicantUpdate).length > 0) {
       try {
         await prisma.user.updateMany({
-          where: { id: existing.applicantId, emailVerified: null, password: null },
+          where: { id: applicantId, emailVerified: null, password: null },
           data: applicantUpdate,
         });
       } catch (error) {
@@ -94,7 +114,7 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
           delete withoutEmail.email;
           if (Object.keys(withoutEmail).length > 0) {
             await prisma.user.updateMany({
-              where: { id: existing.applicantId, emailVerified: null, password: null },
+              where: { id: applicantId, emailVerified: null, password: null },
               data: withoutEmail,
             });
           }

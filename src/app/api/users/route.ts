@@ -5,6 +5,8 @@ import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, jsonError, requireSession } from "@/lib/api/routeUtils";
+import { sendAgentKycUploadEmail } from "@/lib/email/authEmails";
+import { sendAgentKycPromptWhatsApp } from "@/lib/whatsapp/notifications";
 
 const querySchema = z.object({
   role: z.enum(["APPLICANT", "AGENT", "ADMIN"]).optional(),
@@ -125,6 +127,21 @@ export async function POST(req: Request) {
       },
       select: userSelect,
     });
+
+    if (created.role === "AGENT" && created.agent?.status === "PENDING") {
+      sendAgentKycUploadEmail({
+        to: created.email,
+        firstName: created.firstName,
+      }).catch((err) => console.error("Agent KYC upload email error on admin create:", err));
+
+      if (created.phone) {
+        sendAgentKycPromptWhatsApp({
+          userId: created.id,
+          firstName: created.firstName,
+          phone: created.phone,
+        }).catch((err) => console.error("Agent KYC WhatsApp error on admin create:", err));
+      }
+    }
 
     return NextResponse.json(created, { status: 201 });
   } catch (error) {

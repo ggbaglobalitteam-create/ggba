@@ -36,6 +36,7 @@ export const EXTRA_EVENTS = [
   "form_step_completed",
   "chatbot_unanswered",
   "marketing_download",
+  "whatsapp_support_click",
 ] as const;
 
 export const ANALYTICS_EVENTS = [...FUNNEL_STEPS, ...EXTRA_EVENTS] as const;

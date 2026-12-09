@@ -6,12 +6,13 @@ import { Table, TableRow, TableCell } from '@/components/portal/Table';
 import { StatusBadge } from '@/components/portal/StatusBadge';
 import { Button } from '@/components/portal/Button';
 import { Input } from '@/components/portal/Input';
-import { Search, Filter, Download, Trash2 } from 'lucide-react';
+import { Search, Filter, Download, Trash2, UserCheck, X } from 'lucide-react';
 import Link from 'next/link';
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { formatAgentRef, formatApplicationRef } from '@/lib/displayId';
 import { AgentTabsBar, AgentItem } from '@/components/portal/AgentTabsBar';
 import { AgentProfileModal } from '@/components/portal/AgentProfileModal';
+import { AssignmentComposer } from '@/components/portal/CaseAssignments';
 
 type AdminApplicationItem = {
     id: string;
@@ -58,6 +59,9 @@ export default function AdminApplicationsPage() {
     const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
     const [items, setItems] = useState<AdminApplicationItem[]>([]);
     const [removingId, setRemovingId] = useState<string | null>(null);
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [assignModalOpen, setAssignModalOpen] = useState(false);
+    const [assignNotice, setAssignNotice] = useState('');
 
     const loadItems = async () => {
         const res = await fetch('/api/applications');
@@ -168,6 +172,24 @@ export default function AdminApplicationsPage() {
         });
     }, [items, activeTab, purposeFilter, searchTerm, statusFilter]);
 
+    const visibleIds = useMemo(() => filtered.map((app) => app.id), [filtered]);
+    const allVisibleSelected =
+        visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+
+    const toggleSelectAllVisible = () => {
+        if (allVisibleSelected) {
+            setSelectedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+        } else {
+            setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+        }
+    };
+
+    const toggleSelectOne = (id: string) => {
+        setSelectedIds((prev) =>
+            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+        );
+    };
+
     const handleRemoveApplication = async (applicationId: string) => {
         if (!window.confirm('Remove this application? Use this only for inactive/discarded records.')) return;
         setRemovingId(applicationId);
@@ -208,6 +230,43 @@ export default function AdminApplicationsPage() {
             />
 
             <Card className="p-0 border-0 ring-1 ring-gray-200 shadow-sm overflow-hidden flex flex-col">
+                {assignNotice && (
+                    <div className="px-4 sm:px-6 py-2.5 bg-emerald-50 border-b border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between">
+                        <span>{assignNotice}</span>
+                        <button type="button" onClick={() => setAssignNotice('')} className="hover:underline">
+                            Dismiss
+                        </button>
+                    </div>
+                )}
+
+                {selectedIds.length > 0 && (
+                    <div className="px-4 sm:px-6 py-3 bg-[#0F1B2D] text-white flex flex-wrap items-center justify-between gap-3">
+                        <span className="text-xs sm:text-sm font-semibold">
+                            <span className="text-[#C6A96A] font-bold">{selectedIds.length}</span> application{selectedIds.length === 1 ? '' : 's'} selected
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => setAssignModalOpen(true)}
+                                className="bg-[#C6A96A] text-[#0F1B2D] hover:bg-[#d5ba7d] font-bold border-0"
+                            >
+                                <UserCheck className="w-3.5 h-3.5 mr-1.5" />
+                                Assign Selected
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setSelectedIds([])}
+                                className="border-white/25 text-white hover:bg-white/10"
+                            >
+                                Clear
+                            </Button>
+                        </div>
+                    </div>
+                )}
+
                 <div className="p-4 sm:p-6 border-b border-gray-100 bg-white flex flex-col lg:flex-row gap-4 justify-between items-center">
                     <div className="w-full lg:w-[400px] relative">
                         <Input
@@ -260,18 +319,40 @@ export default function AdminApplicationsPage() {
                 <div className="flex-1 min-w-0">
                     <Table
                         columns={[
-                            { label: 'App ID', width: '12%' },
-                            { label: 'Applicant Info', width: '24%' },
-                            { label: 'Visa Details', width: '16%' },
-                            { label: 'Agent Ref', width: '15%' },
-                            { label: 'Status', width: '13%' },
+                            {
+                                label: (
+                                    <input
+                                        type="checkbox"
+                                        aria-label="Select all visible applications"
+                                        checked={allVisibleSelected}
+                                        onChange={toggleSelectAllVisible}
+                                        className="form-checkbox cursor-pointer"
+                                    />
+                                ),
+                                width: '48px',
+                                align: 'center',
+                            },
+                            { label: 'App ID', width: '11%' },
+                            { label: 'Applicant Info', width: '23%' },
+                            { label: 'Visa Details', width: '15%' },
+                            { label: 'Agent Ref', width: '14%' },
+                            { label: 'Status', width: '12%' },
                             { label: 'Action', width: '20%' },
                         ]}
                         className="border-0 shadow-none rounded-none w-full"
-                        minWidth="950px"
+                        minWidth="990px"
                     >
                         {filtered.map((app) => (
                             <TableRow key={app.id}>
+                                <TableCell className="text-center">
+                                    <input
+                                        type="checkbox"
+                                        aria-label={`Select application ${formatApplicationRef(app.id)}`}
+                                        checked={selectedIds.includes(app.id)}
+                                        onChange={() => toggleSelectOne(app.id)}
+                                        className="form-checkbox cursor-pointer"
+                                    />
+                                </TableCell>
                                 <TableCell className="font-bold text-gray-900 text-xs tracking-wider">{formatApplicationRef(app.id)}</TableCell>
                                 <TableCell>
                                     <div className="font-bold text-gray-900">{`${app?.applicant?.firstName || ''} ${app?.applicant?.lastName || ''}`.trim() || 'Applicant'}</div>
@@ -330,7 +411,7 @@ export default function AdminApplicationsPage() {
                         ))}
                         {filtered.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={6} className="text-center py-20 px-4 bg-[#F6F8FB]/50">
+                                <TableCell colSpan={7} className="text-center py-20 px-4 bg-[#F6F8FB]/50">
                                     <div className="max-w-xs mx-auto text-center">
                                         <div className="w-16 h-16 bg-white border border-gray-200 shadow-sm rounded-full flex items-center justify-center mx-auto mb-4 text-gray-400">
                                             <Search className="w-8 h-8" />
@@ -365,6 +446,46 @@ export default function AdminApplicationsPage() {
                     documents: selectedAgentDetails.documents || [],
                 } : null}
             />
+
+            {/* Bulk Assign Selected Applications Modal */}
+            {assignModalOpen && selectedIds.length > 0 && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+                    <div className="w-full max-w-xl rounded-2xl bg-white shadow-2xl border border-gray-200 overflow-hidden">
+                        <div className="bg-[#0F1B2D] px-5 py-4 text-white flex items-center justify-between border-b-2 border-[#C6A96A]">
+                            <div>
+                                <h2 className="text-base font-bold">
+                                    Assign {selectedIds.length} Selected Application{selectedIds.length === 1 ? '' : 's'}
+                                </h2>
+                                <p className="text-xs text-slate-300 mt-0.5">
+                                    Assignee receives in-app notification, email, and WhatsApp alert.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setAssignModalOpen(false)}
+                                className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+                                aria-label="Close assign modal"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <div className="p-5">
+                            <AssignmentComposer
+                                applicationIds={selectedIds}
+                                onAssigned={() => {
+                                    const count = selectedIds.length;
+                                    setAssignModalOpen(false);
+                                    setSelectedIds([]);
+                                    setAssignNotice(
+                                        `Assigned ${count} application${count === 1 ? '' : 's'} and notified assignee(s).`
+                                    );
+                                }}
+                                onCancel={() => setAssignModalOpen(false)}
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

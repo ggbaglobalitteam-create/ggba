@@ -1,4 +1,3 @@
-import { notifyAssignedAgent } from "@/lib/whatsapp/agentUpdates";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -7,6 +6,8 @@ import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/l
 import { uploadToSupabaseS3 } from "@/lib/storage/supabaseS3";
 import { sendApplicationStatusEmail } from "@/lib/email/authEmails";
 import { createNotifications, listAdminUserIds } from "@/lib/notifications";
+import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationService";
+import { sendApplicationAlertWhatsApp } from "@/lib/whatsapp/notifications";
 
 const bodySchema = z.object({
   status: z.enum(["PENDING", "UNDER_REVIEW", "REQUIRES_INFO", "APPROVED", "REJECTED"]),
@@ -78,7 +79,12 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
   const app = await prisma.application.findUnique({
     where: { id },
     include: {
-      applicant: { select: { email: true, firstName: true } },
+      applicant: { select: { id: true, email: true, firstName: true, phone: true } },
+      agent: {
+        include: {
+          user: { select: { id: true, firstName: true, phone: true } },
+        },
+      },
     },
   });
   if (!app) return jsonError(404, "Not found", "NOT_FOUND");
@@ -196,8 +202,6 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
     return updatedApp;
   });
 
-  await notifyAssignedAgent({ event: "APPLICATION_STATUS_CHANGED", key: updated.updatedAt.toISOString(), applicationId: id, actorId: userId, action: "Application status updated" }).catch(() => console.error("Agent notification failed"));
-
   if (notifyApplicant && app.applicant?.email) {
     try {
       await sendApplicationStatusEmail({
@@ -217,6 +221,32 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
         error,
       });
     }
+  }
+
+  // Forward application status change to Agent Tab, Email, and WhatsApp
+  if (app.agentId) {
+    const agentAlreadyNotifiedInApp = Boolean(app.agent?.user?.id && app.agent.user.id !== userId);
+    notifyAgentOnApplicationEvent({
+      applicationId: id,
+      title: `Application Status Updated: ${statusText}`,
+      summary: `Application status changed to ${statusText}.`,
+      note: trimmedNote || trimmedSubject || null,
+      notificationType: "APPLICATION_STATUS_CHANGED",
+      skipInApp: agentAlreadyNotifiedInApp,
+      emailSubject: trimmedSubject || undefined,
+      portalPath: `/portal/agent/applicants/${id}`,
+    }).catch((err) => console.error("Agent status multi-channel alert failed:", err));
+  }
+
+  if (notifyApplicant && app.applicant?.phone && app.applicant.id !== userId) {
+    sendApplicationAlertWhatsApp({
+      userId: app.applicant.id,
+      phone: app.applicant.phone,
+      recipientName: app.applicant.firstName || "Applicant",
+      applicationId: id,
+      summary: `Your application status is now ${statusText}`,
+      portalPath: "/portal/applicant/status",
+    }).catch((err) => console.error("Applicant status WhatsApp alert failed:", err));
   }
 
   return NextResponse.json(updated);

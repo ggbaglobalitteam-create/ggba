@@ -6,6 +6,7 @@ import { Send, Sparkles, X } from "lucide-react";
 import { matchFaq } from "@/lib/ai/faqKnowledgeBase";
 import type { FaqEntry, FaqLink } from "@/lib/ai/faqTypes";
 import { track } from "@/lib/analytics/track";
+import { buildWhatsAppChatUrl } from "@/lib/whatsapp/config";
 
 type Message = {
   id: string;
@@ -83,6 +84,7 @@ export default function AssistantPanel({
     }
 
     track("chatbot_unanswered");
+    const whatsappHref = buildWhatsAppChatUrl("Hello I need help with a question");
     setMessages((prev) => [
       ...prev,
       {
@@ -91,10 +93,7 @@ export default function AssistantPanel({
         text: "I could not find a precise answer for that. Our team can help — send a message through the contact page and include your application reference if you have one.",
         links: [
           { label: "Contact us", href: "/pages/contact" },
-          {
-            label: "WhatsApp us",
-            href: "https://wa.me/995555970946?text=Hello%20I%20need%20help%20with%20a%20question",
-          },
+          ...(whatsappHref ? [{ label: "WhatsApp us", href: whatsappHref }] : []),
         ],
       },
     ]);

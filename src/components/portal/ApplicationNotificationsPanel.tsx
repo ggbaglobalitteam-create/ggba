@@ -132,7 +132,15 @@ export function ApplicationNotificationsPanel({ role }: { role: PortalRole }) {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "Notification" },
-        () => {}
+        async () => {
+          const notificationRes = await fetch(`/api/notifications?limit=50`).catch(() => null);
+          const notificationJson = await notificationRes?.json().catch(() => ({}));
+          const allNotifications = Array.isArray(notificationJson?.items) ? notificationJson.items : [];
+          const nextNotifications = allNotifications.filter(
+            (item: NotificationItem) => !item?.applicationId || item.applicationId === currentAppId
+          );
+          setNotifications(nextNotifications);
+        }
       )
       .subscribe();
 

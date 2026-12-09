@@ -1,5 +1,6 @@
 import { sendEmail } from "@/lib/email/smtp";
 import { formatApplicationRef } from "@/lib/displayId";
+import { wrapInGgbaEmailLayout } from "@/lib/email/templateEngine";
 
 function appName() {
   return process.env.APP_NAME || "GGBA Global";
@@ -42,6 +43,47 @@ export async function sendVerificationSuccessEmail(params: { to: string; firstNa
         <p>You can now sign in to your <strong>${name}</strong> account.</p>
       </div>
     `,
+  });
+}
+
+export async function sendAgentKycUploadEmail(params: { to: string; firstName?: string | null }) {
+  const { to, firstName } = params;
+  const name = appName();
+  const baseUrl = (
+    process.env.NEXTAUTH_URL ||
+    process.env.APP_URL ||
+    "https://portal.ggbaglobal.com"
+  ).replace(/\/+$/, "");
+  const kycUrl = `${baseUrl}/portal/agent/complete-profile`;
+  const greeting = firstName?.trim() ? `Dear ${firstName.trim()},` : "Dear Partner,";
+  const subject = `${name} — Upload Your Agency KYC Documents to Activate Your Account`;
+
+  const body = `${greeting}
+
+Welcome to ${name}! Your basic partner account has been created.
+
+To unlock client visa submissions and receive partner approvals, please complete your agency profile and upload your KYC verification documents:
+• Company / Agency Name, Registered Address, Registration No. & Tax ID
+• Business Registration Proof (Certificate of Incorporation / Trade License)
+• Tax PAN / Business Tax Registration Document
+• Authorized Representative / Director Identity Document (Passport / National ID)
+
+Once verified, you will gain full access to submit and manage client applications across all GGBA destinations.
+
+Warm regards,
+${name} Partner Operations`;
+
+  const html = wrapInGgbaEmailLayout(body, {
+    subject,
+    actionText: "Upload KYC Documents Now →",
+    actionUrl: kycUrl,
+  });
+
+  await sendEmail({
+    to,
+    subject,
+    text: `${body}\n\nUpload KYC Documents: ${kycUrl}`,
+    html,
   });
 }
 

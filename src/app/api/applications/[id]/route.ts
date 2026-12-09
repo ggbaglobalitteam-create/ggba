@@ -11,6 +11,7 @@ import { uploadToSupabaseS3 } from "@/lib/storage/supabaseS3";
 import { createApplicationPdf } from "@/lib/pdf/applicationPdf";
 import { createNotifications, listAdminUserIds } from "@/lib/notifications";
 import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
+import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationService";
 
 const SUBMITTED_AT_KEY = "__submittedAt";
 
@@ -239,6 +240,17 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
         hasPdfGenerated: Boolean(uploadedPdfUrl),
       },
     }).catch((err) => console.error("Admin notification error on application submit:", err));
+
+    if (existing.agentId) {
+      notifyAgentOnApplicationEvent({
+        applicationId: existing.id,
+        title: "Application Form Submitted",
+        summary: `${existing.purpose} visa for ${existing.destinationCountry} was submitted and forwarded for review.`,
+        notificationType: "APPLICATION_SUBMITTED",
+        skipInApp: role !== "AGENT",
+        portalPath: `/portal/agent/applicants/${existing.id}`,
+      }).catch((err) => console.error("Agent notification error on application submit:", err));
+    }
 
     return NextResponse.json(updated);
   }

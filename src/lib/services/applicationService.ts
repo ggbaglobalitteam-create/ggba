@@ -49,6 +49,61 @@ async function resolveApplicationId(applicationId?: string): Promise<string | un
     return getCurrentApplicationId();
 }
 
+type FormPatchBody = {
+    currentStep: number;
+    stepData: Record<string, unknown>;
+};
+
+const formSaveChains = new Map<string, Promise<void>>();
+const pendingDraftSaves = new Map<
+    string,
+    {
+        body: FormPatchBody;
+        timer: ReturnType<typeof setTimeout>;
+        waiters: Array<{ resolve: () => void; reject: (err: unknown) => void }>;
+    }
+>();
+
+function enqueueFormPatch(id: string, body: FormPatchBody): Promise<void> {
+    const previous = formSaveChains.get(id) ?? Promise.resolve();
+    const next = previous
+        .catch(() => undefined)
+        .then(async () => {
+            await api<unknown>(`/api/applications/${encodeURIComponent(id)}/form`, {
+                method: 'PATCH',
+                body: JSON.stringify(body),
+            });
+        });
+    const tracked = next.finally(() => {
+        if (formSaveChains.get(id) === tracked) {
+            formSaveChains.delete(id);
+        }
+    });
+    formSaveChains.set(id, tracked);
+    return next;
+}
+
+async function flushPendingFormSave(id: string): Promise<void> {
+    const pending = pendingDraftSaves.get(id);
+    if (pending) {
+        clearTimeout(pending.timer);
+        pendingDraftSaves.delete(id);
+        try {
+            await enqueueFormPatch(id, pending.body);
+            pending.waiters.forEach((w) => w.resolve());
+        } catch (err) {
+            pending.waiters.forEach((w) => w.reject(err));
+            throw err;
+        }
+        return;
+    }
+
+    const active = formSaveChains.get(id);
+    if (active) {
+        await active.catch(() => undefined);
+    }
+}
+
 export const applicationService = {
     getCurrentApplicationId: (): string | undefined => getCurrentApplicationId(),
     setCurrentApplicationId: (id: string): void => setCurrentApplicationId(id),
@@ -141,31 +196,56 @@ export const applicationService = {
     saveApplication: async (data: ApplicationFormState, applicationId?: string): Promise<void> => {
         const id = await resolveApplicationId(applicationId);
         if (!id) return;
-        await api<unknown>(`/api/applications/${encodeURIComponent(id)}/form`, {
-            method: 'PATCH',
-            body: JSON.stringify({ currentStep: data.currentStep, stepData: { ...data.formData } }),
+        const pending = pendingDraftSaves.get(id);
+        if (pending) {
+            clearTimeout(pending.timer);
+            pendingDraftSaves.delete(id);
+        }
+        await enqueueFormPatch(id, { currentStep: data.currentStep, stepData: { ...data.formData } });
+        pending?.waiters.forEach((w) => w.resolve());
+    },
+    scheduleSaveApplication: (data: ApplicationFormState, applicationId?: string): Promise<void> => {
+        return new Promise((resolve, reject) => {
+            void resolveApplicationId(applicationId).then((id) => {
+                if (!id) {
+                    resolve();
+                    return;
+                }
+                const existing = pendingDraftSaves.get(id);
+                const waiters = existing ? [...existing.waiters, { resolve, reject }] : [{ resolve, reject }];
+                if (existing) clearTimeout(existing.timer);
+
+                const body: FormPatchBody = { currentStep: data.currentStep, stepData: { ...data.formData } };
+                const timer = setTimeout(() => {
+                    const entry = pendingDraftSaves.get(id);
+                    if (!entry || entry.timer !== timer) return;
+                    pendingDraftSaves.delete(id);
+                    enqueueFormPatch(id, entry.body)
+                        .then(() => entry.waiters.forEach((w) => w.resolve()))
+                        .catch((err) => entry.waiters.forEach((w) => w.reject(err)));
+                }, 250);
+
+                pendingDraftSaves.set(id, { body, timer, waiters });
+            }).catch(reject);
         });
     },
     updateStep: async (step: number, data: Record<string, unknown>, applicationId?: string): Promise<void> => {
         const id = await resolveApplicationId(applicationId);
         if (!id) return;
-        await api<unknown>(`/api/applications/${encodeURIComponent(id)}/form`, {
-            method: 'PATCH',
-            body: JSON.stringify({ currentStep: step, stepData: data }),
-        });
+        await flushPendingFormSave(id).catch(() => undefined);
+        await enqueueFormPatch(id, { currentStep: step, stepData: data });
     },
     updateCurrentStep: async (step: number, applicationId?: string): Promise<void> => {
         const id = await resolveApplicationId(applicationId);
         if (!id) return;
-        await api<unknown>(`/api/applications/${encodeURIComponent(id)}/form`, {
-            method: 'PATCH',
-            body: JSON.stringify({ currentStep: step, stepData: {} }),
-        });
+        await flushPendingFormSave(id).catch(() => undefined);
+        await enqueueFormPatch(id, { currentStep: step, stepData: {} });
     },
     submitApplication: async (data: ApplicationFormState, applicationId?: string): Promise<void> => {
-        await applicationService.saveApplication(data, applicationId);
         const id = await resolveApplicationId(applicationId);
         if (!id) return;
+        await applicationService.saveApplication(data, id);
+        await flushPendingFormSave(id);
         await api<unknown>(`/api/applications/${encodeURIComponent(id)}`, {
             method: 'PATCH',
             body: JSON.stringify({ action: 'SUBMIT' }),

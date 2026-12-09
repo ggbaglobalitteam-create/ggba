@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
 import { getVisaConfigKey } from "@/lib/visaConfig";
 import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
+import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationService";
 
 const createSchema = z.object({
   purpose: z.string().min(1),
@@ -137,6 +138,14 @@ export async function POST(req: Request) {
         createdBy: "AGENT",
       },
     }).catch((err) => console.error("Admin notification error on application create:", err));
+
+    notifyAgentOnApplicationEvent({
+      applicationId: created.id,
+      title: "New Application Registered",
+      summary: `${purpose} visa application for ${destinationCountry} has been registered under your agency.`,
+      notificationType: "SYSTEM",
+      portalPath: `/portal/agent/applicants/${created.id}`,
+    }).catch((err) => console.error("Agent notification error on application create:", err));
 
     return NextResponse.json(created, { status: 201 });
   }

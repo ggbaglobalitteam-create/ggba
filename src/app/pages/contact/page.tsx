@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { Mail, MapPin, Clock, ArrowRight, Globe } from "lucide-react";
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
+import { buildWhatsAppChatUrl, getSupportWhatsAppDisplay } from "@/lib/whatsapp/config";
 
 const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
 
@@ -84,11 +85,21 @@ export default function Contact() {
             title: "Email Address",
             lines: [{ label: null, value: "support@ggbaglobal.com", href: "mailto:support@ggbaglobal.com" }],
         },
-        {
-            icon: "whatsapp", // special marker
-            title: "WhatsApp",
-            lines: [{ label: null, value: "+995 555970946", href: "https://wa.me/995555970946?text=Hello%20I%20need%20more%20information" }],
-        },
+        ...(getSupportWhatsAppDisplay()
+            ? [
+                  {
+                      icon: "whatsapp" as const,
+                      title: "WhatsApp",
+                      lines: [
+                          {
+                              label: null,
+                              value: getSupportWhatsAppDisplay(),
+                              href: buildWhatsAppChatUrl("Hello I need more information"),
+                          },
+                      ],
+                  },
+              ]
+            : []),
         {
             icon: Clock,
             title: "Business Hours",

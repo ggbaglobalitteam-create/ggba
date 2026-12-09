@@ -97,7 +97,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: user.email,
           name: `${user.firstName} ${user.lastName}`.trim(),
           role: user.role,
-          image: user.avatar,
         };
       },
     }),
@@ -112,7 +111,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const absolute = timeoutMs(process.env.SESSION_MAX_MINUTES);
       const account = await prisma.user.findUnique({
         where: { id: userId },
-        select: { password: true, role: true, suspended: true, avatar: true },
+        select: { password: true, role: true, suspended: true },
       });
       if (!account || account.suspended) return null;
 
@@ -127,7 +126,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       current.userId = userId;
       current.role = account.role;
-      current.image = account.avatar;
+      // Keep large/base64 avatars out of the NextAuth JWT cookie to avoid HTTP 431 header bloat.
+      delete current.image;
       current.lastActiveAt = now;
       return token;
     },
@@ -137,7 +137,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const t = token as TokenExtras;
         s.id = t.userId;
         s.role = t.role;
-        if (t.image !== undefined) session.user.image = t.image ?? undefined;
       }
       return session;
     },

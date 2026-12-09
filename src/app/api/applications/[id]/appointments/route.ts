@@ -8,6 +8,7 @@ import { sendAppointmentBookedEmail } from "@/lib/email/authEmails";
 import { sendEmail } from "@/lib/email/smtp";
 import { formatApplicationRef } from "@/lib/displayId";
 import { createNotifications, listAdminUserIds } from "@/lib/notifications";
+import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationService";
 
 const SUBMITTED_AT_KEY = "__submittedAt";
 
@@ -214,6 +215,17 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
       });
     } catch (error) {
       console.error("Failed to send support appointment email", { applicationId: app.id, error });
+    }
+
+    if (app.agentId) {
+      notifyAgentOnApplicationEvent({
+        applicationId: app.id,
+        title: "Appointment Scheduled",
+        summary: `Appointment booked for ${created.slotDate} at ${created.slotTime}.`,
+        notificationType: "SYSTEM",
+        skipInApp: role !== "AGENT",
+        portalPath: `/portal/agent/applicants/${app.id}`,
+      }).catch((err) => console.error("Agent appointment notification error:", err));
     }
 
     return NextResponse.json(created, { status: 201 });

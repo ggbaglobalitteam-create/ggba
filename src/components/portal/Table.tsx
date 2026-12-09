@@ -1,7 +1,7 @@
 import React from 'react';
 
 export interface TableColumn {
-    label: string;
+    label: React.ReactNode;
     /** Preferred column width (e.g. '18rem', '20%'). Applied through <col>. */
     width?: string;
     align?: 'left' | 'center' | 'right';

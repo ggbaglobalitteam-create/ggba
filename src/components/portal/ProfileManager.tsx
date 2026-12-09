@@ -2,7 +2,7 @@
 
 import WhatsAppPreferences from "./WhatsAppPreferences";
 import React, { useState, useEffect, useRef } from "react";
-import { useSession } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
 import { Card } from "@/components/portal/Card";
 import { Button } from "@/components/portal/Button";
 import { StatusBadge } from "@/components/portal/StatusBadge";
@@ -24,61 +24,52 @@ import {
 } from "lucide-react";
 
 // Curated SVG Preset Avatars (8 distinct stylish luxury avatars)
-const PRESET_AVATARS = [
-  {
-    id: "preset_exec_gold",
-    label: "Golden Executive",
-    url: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230F1B2D'/><circle cx='50' cy='38' r='18' fill='%23C6A96A'/><path d='M22 86 C22 62, 34 56, 50 56 C66 56, 78 62, 78 86 Z' fill='%23C6A96A'/></svg>",
-  },
-  {
-    id: "preset_navy_crest",
-    label: "Navy Crest",
-    url: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231E293B'/><circle cx='50' cy='38' r='18' fill='%2338BDF8'/><path d='M22 86 C22 62, 34 56, 50 56 C66 56, 78 62, 78 86 Z' fill='%2338BDF8'/></svg>",
-  },
-  {
-    id: "preset_emerald_pro",
-    label: "Emerald Consul",
-    url: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23064E3B'/><circle cx='50' cy='38' r='18' fill='%2334D399'/><path d='M22 86 C22 62, 34 56, 50 56 C66 56, 78 62, 78 86 Z' fill='%2334D399'/></svg>",
-  },
-  {
-    id: "preset_purple_vip",
-    label: "Purple Diplomat",
-    url: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%233B0764'/><circle cx='50' cy='38' r='18' fill='%23C084FC'/><path d='M22 86 C22 62, 34 56, 50 56 C66 56, 78 62, 78 86 Z' fill='%23C084FC'/></svg>",
-  },
-  {
-    id: "preset_amber_star",
-    label: "Amber Partner",
-    url: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23451A03'/><circle cx='50' cy='38' r='18' fill='%23FBBF24'/><path d='M22 86 C22 62, 34 56, 50 56 C66 56, 78 62, 78 86 Z' fill='%23FBBF24'/></svg>",
-  },
-  {
-    id: "preset_cyan_tech",
-    label: "Global Agent",
-    url: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23083344'/><circle cx='50' cy='38' r='18' fill='%2322D3EE'/><path d='M22 86 C22 62, 34 56, 50 56 C66 56, 78 62, 78 86 Z' fill='%2322D3EE'/></svg>",
-  },
-  {
-    id: "preset_rose_elite",
-    label: "Elite Ambassador",
-    url: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%234C0519'/><circle cx='50' cy='38' r='18' fill='%23FB7185'/><path d='M22 86 C22 62, 34 56, 50 56 C66 56, 78 62, 78 86 Z' fill='%23FB7185'/></svg>",
-  },
-  {
-    id: "preset_slate_modern",
-    label: "Modern Minimalist",
-    url: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23111827'/><circle cx='50' cy='38' r='18' fill='%23E5E7EB'/><path d='M22 86 C22 62, 34 56, 50 56 C66 56, 78 62, 78 86 Z' fill='%23E5E7EB'/></svg>",
-  },
-];
+const PRESET_DEFINITIONS = [
+  { id: "preset_exec_gold", label: "Golden Executive", bg: "#0F1B2D", fg: "#C6A96A" },
+  { id: "preset_navy_crest", label: "Navy Crest", bg: "#1E293B", fg: "#38BDF8" },
+  { id: "preset_emerald_pro", label: "Emerald Consul", bg: "#064E3B", fg: "#34D399" },
+  { id: "preset_purple_vip", label: "Purple Diplomat", bg: "#3B0764", fg: "#C084FC" },
+  { id: "preset_amber_star", label: "Amber Partner", bg: "#451A03", fg: "#FBBF24" },
+  { id: "preset_cyan_tech", label: "Global Agent", bg: "#083344", fg: "#22D3EE" },
+  { id: "preset_rose_elite", label: "Elite Ambassador", bg: "#4C0519", fg: "#FB7185" },
+  { id: "preset_slate_modern", label: "Modern Minimalist", bg: "#111827", fg: "#E5E7EB" },
+] as const;
+
+function buildPresetSvg(bg: string, fg: string): string {
+  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='${bg}'/><circle cx='50' cy='38' r='18' fill='${fg}'/><path d='M22 86 C22 62, 34 56, 50 56 C66 56, 78 62, 78 86 Z' fill='${fg}'/></svg>`;
+}
+
+const PRESET_AVATARS = PRESET_DEFINITIONS.map(({ id, label, bg, fg }) => ({
+  id,
+  label,
+  url: `data:image/svg+xml;base64,${btoa(buildPresetSvg(bg, fg))}`,
+}));
+
+const LEGACY_PRESET_URL_MAP = new Map<string, string>(
+  PRESET_DEFINITIONS.map(({ bg, fg }, index) => [
+    `data:image/svg+xml;utf8,${buildPresetSvg(bg.replace("#", "%23"), fg.replace("#", "%23"))}`,
+    PRESET_AVATARS[index].url,
+  ]),
+);
+
+function normalizeAvatarValue(value?: string | null): string | null {
+  if (!value) return null;
+  return LEGACY_PRESET_URL_MAP.get(value) ?? value;
+}
 
 interface ProfileManagerProps {
   role?: "agent" | "applicant" | "admin";
 }
 
 export function ProfileManager({ role }: ProfileManagerProps) {
-  const { data: session, update: updateSession } = useSession();
+  const { data: session } = useSession();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [profileRevision, setProfileRevision] = useState(0);
 
   // Form Fields
   const [firstName, setFirstName] = useState("");
@@ -117,7 +108,7 @@ export function ProfileManager({ role }: ProfileManagerProps) {
           setLastName(data.lastName || "");
           setEmail(data.email || "");
           setPhone(data.phone || "");
-          setAvatar(data.avatar || null);
+          setAvatar(normalizeAvatarValue(data.avatar));
           setEmailVerified(data.emailVerified || null);
           setCreatedAt(data.createdAt || null);
 
@@ -210,11 +201,13 @@ export function ProfileManager({ role }: ProfileManagerProps) {
     setSaving(true);
 
     try {
+      const normalizedAvatar = normalizeAvatarValue(avatar);
+      const didChangePassword = Boolean(changePassword && newPassword);
       const payload: Record<string, unknown> = {
         firstName,
         lastName,
         phone: phone || null,
-        avatar: avatar || null,
+        avatar: normalizedAvatar,
       };
 
       if (role === "agent") {
@@ -225,7 +218,7 @@ export function ProfileManager({ role }: ProfileManagerProps) {
         payload.directorId = directorId || null;
       }
 
-      if (changePassword && newPassword) {
+      if (didChangePassword) {
         payload.currentPassword = currentPassword;
         payload.newPassword = newPassword;
       }
@@ -242,19 +235,33 @@ export function ProfileManager({ role }: ProfileManagerProps) {
         throw new Error(data.error || "Failed to update profile");
       }
 
-      // Update NextAuth Client Session so header avatar updates in real-time
-      await updateSession?.({ image: avatar });
+      setAvatar(normalizedAvatar);
 
-      setSuccessToast("Profile changes saved successfully!");
-      if (changePassword) {
+      // Update header avatar & display name without bloating the JWT session cookie
+      window.dispatchEvent(
+        new CustomEvent("ggba:profile-updated", {
+          detail: {
+            avatar: normalizedAvatar,
+            name: `${firstName} ${lastName}`.trim(),
+          },
+        }),
+      );
+
+      if (didChangePassword) {
         setChangePassword(false);
         setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
+        setSuccessToast("Password updated! Redirecting to sign in with your new password...");
+        setTimeout(() => {
+          void signOut({ callbackUrl: "/portal/login" });
+        }, 1200);
+      } else {
+        setProfileRevision((prev) => prev + 1);
+        setSuccessToast("Profile changes saved successfully!");
+        // Auto dismiss toast after 4s
+        setTimeout(() => setSuccessToast(null), 4000);
       }
-
-      // Auto dismiss toast after 4s
-      setTimeout(() => setSuccessToast(null), 4000);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to update profile";
       setErrorMessage(msg);
@@ -720,7 +727,7 @@ export function ProfileManager({ role }: ProfileManagerProps) {
           </div>
         </div>
       </form>
-      <WhatsAppPreferences refresh={successToast ?? ""} />
+      <WhatsAppPreferences refresh={profileRevision} />
     </div>
   );
 }
