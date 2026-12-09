@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { Clock3, PlayCircle, X } from "lucide-react";
+import { Clock3, X } from "lucide-react";
 
-import { tutorialThumbnail, type TutorialVideo } from "@/lib/tutorialTypes";
+import type { TutorialVideo } from "@/lib/tutorialTypes";
+import TutorialVideoPlayer from "./TutorialVideoPlayer";
 
 interface TutorialPlayerModalProps {
   video: TutorialVideo | null;
@@ -22,9 +23,6 @@ export default function TutorialPlayerModal({ video, onClose }: TutorialPlayerMo
 
   if (!video) return null;
 
-  const youtubeId =
-    video.youtubeId && /^[A-Za-z0-9_-]{11}$/.test(video.youtubeId) ? video.youtubeId : null;
-
   return (
     <div
       role="dialog"
@@ -37,36 +35,7 @@ export default function TutorialPlayerModal({ video, onClose }: TutorialPlayerMo
         onClick={(event) => event.stopPropagation()}
         className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
       >
-        <div className="relative aspect-video w-full overflow-hidden bg-black">
-          {youtubeId ? (
-            <iframe
-              key={youtubeId}
-              src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&autoplay=1`}
-              title={video.title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              className="absolute inset-0 h-full w-full"
-            />
-          ) : video.videoUrl ? (
-            <video
-              key={video.videoUrl}
-              src={video.videoUrl}
-              controls
-              autoPlay
-              playsInline
-              poster={tutorialThumbnail(video) ?? undefined}
-              className="absolute inset-0 h-full w-full"
-            />
-          ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center text-gray-300">
-              <PlayCircle className="h-12 w-12 text-[#C6A96A]" />
-              <p className="text-sm font-semibold text-white">Recording coming soon</p>
-              <p className="max-w-sm text-xs text-gray-400">
-                This walkthrough is being produced. The steps below cover the same process.
-              </p>
-            </div>
-          )}
-        </div>
+        <TutorialVideoPlayer video={video} autoPlay />
 
         <div className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">

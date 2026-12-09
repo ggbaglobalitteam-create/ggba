@@ -4,6 +4,7 @@ import "./globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import RootProviders from "@/components/providers/RootProviders";
+import { portalSidebarInit } from "@/lib/portalSidebar";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -40,7 +41,11 @@ export default function RootLayout({
     "";
 
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en" className="scroll-smooth" suppressHydrationWarning>
+      <head>
+        {/* Apply the saved desktop width before the browser paints the portal. */}
+        <script dangerouslySetInnerHTML={{ __html: portalSidebarInit }} />
+      </head>
       <body className={`${inter.className} antialiased selection:bg-accent selection:text-white bg-background text-foreground`}>
         <RootProviders supportWhatsAppNumber={supportWhatsAppNumber}>
           <Header />

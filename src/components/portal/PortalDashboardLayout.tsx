@@ -3,18 +3,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, LogOut, Bell } from 'lucide-react';
+import { Menu, LogOut, Bell } from 'lucide-react';
 import { useRole } from '@/context/RoleContext';
 import { useSession } from 'next-auth/react';
 import RegistrationNotice from '@/components/layout/RegistrationNotice';
 import PortalAiAssistant from '@/components/ai/PortalAiAssistant';
 import { agentDocumentUploadPath, PENDING_WORK_REMINDER_TITLE } from '@/lib/reminders/links';
 
-export interface NavItem {
-    title: string;
-    href: string;
-    icon: React.ReactNode;
-}
+import PortalSidebar, { type NavItem } from './PortalSidebar';
+import { PORTAL_SIDEBAR_PREFERENCE } from '@/lib/portalSidebar';
+
+export type { NavItem } from './PortalSidebar';
 
 interface PortalDashboardLayoutProps {
     children: React.ReactNode;
@@ -32,7 +31,9 @@ type DashboardNotification = {
 };
 
 export function PortalDashboardLayout({ children, navigation, roleTitle }: PortalDashboardLayoutProps) {
-    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    const drawer = useRef<HTMLDialogElement>(null);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
     const [notifications, setNotifications] = useState<DashboardNotification[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
@@ -129,6 +130,45 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
         };
     }, [sessionUserId]);
 
+    useEffect(() => {
+        const root = document.documentElement;
+        setSidebarCollapsed(root.dataset.portalSidebar === 'collapsed');
+        const desktop = window.matchMedia('(min-width: 1024px)');
+        const closeDrawerOnDesktop = () => {
+            if (desktop.matches) drawer.current?.close();
+        };
+        desktop.addEventListener('change', closeDrawerOnDesktop);
+
+        function syncSidebar(event: StorageEvent) {
+            if (event.key !== PORTAL_SIDEBAR_PREFERENCE && event.key !== null) return;
+            const collapsed = event.newValue === 'collapsed';
+            root.dataset.portalSidebar = collapsed ? 'collapsed' : 'expanded';
+            setSidebarCollapsed(collapsed);
+        }
+        window.addEventListener('storage', syncSidebar);
+        return () => {
+            desktop.removeEventListener('change', closeDrawerOnDesktop);
+            window.removeEventListener('storage', syncSidebar);
+        };
+    }, []);
+
+    useEffect(() => {
+        drawer.current?.close();
+    }, [pathname]);
+
+    function toggleSidebar() {
+        const root = document.documentElement;
+        const collapsed = root.dataset.portalSidebar !== 'collapsed';
+        const preference = collapsed ? 'collapsed' : 'expanded';
+        root.dataset.portalSidebar = preference;
+        setSidebarCollapsed(collapsed);
+        try {
+            localStorage.setItem(PORTAL_SIDEBAR_PREFERENCE, preference);
+        } catch {
+            // Keep the preference for this page when local storage is unavailable.
+        }
+    }
+
     const markAllRead = async () => {
         if (unreadCount <= 0) return;
         const res = await fetch('/api/notifications', {
@@ -144,62 +184,22 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
     return (
         <div className="h-screen bg-[#F6F8FB] flex overflow-hidden">
             <PortalAiAssistant />
-            {/* Mobile Sidebar Overlay */}
-            {sidebarOpen && (
-                <div
-                    className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm"
-                    onClick={() => setSidebarOpen(false)}
-                />
-            )}
-
-            {/* Sidebar */}
-            <aside className={`
-        fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:flex-shrink-0 flex flex-col
-        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-      `}>
-                <div className="h-[88px] flex items-center justify-between px-6 border-b border-gray-800 bg-[#0F1B2D]">
-                    <div className="flex items-center gap-2 w-full justify-center">
-                        <Link href="/">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/images/logo.png" alt="GGBA Global" className="h-[40px] w-auto drop-shadow-md brightness-200 contrast-150" />
-                        </Link>
-                    </div>
-                    <button onClick={() => setSidebarOpen(false)} className="lg:hidden p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg">
-                        <X className="w-5 h-5" />
-                    </button>
-                </div>
-
-                <div className="px-6 py-5">
-                    <span className="inline-block px-2.5 py-1 bg-[#C6A96A]/10 text-[#C6A96A] text-xs font-bold uppercase tracking-wider rounded-md border border-[#C6A96A]/20">
-                        {roleTitle} Portal
-                    </span>
-                </div>
-
-                <nav className="flex-1 px-4 space-y-1 mb-4">
-                    {navigation.map((item) => {
-                        const itemPath = item.href.split('?')[0];
-                        const isActive = pathname.startsWith(itemPath);
-                        return (
-                            <Link
-                                key={item.title}
-                                href={item.href}
-                                onClick={() => setSidebarOpen(false)}
-                                className={`
-                  flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200
-                  ${isActive
-                                        ? 'bg-[#C6A96A]/15 text-[#C6A96A] border border-[#C6A96A]/30'
-                                        : 'text-[#1C2430] hover:bg-[#F6F8FB]'}
-                `}
-                            >
-                                {React.cloneElement(item.icon as React.ReactElement, {
-                                    className: `w-5 h-5 ${isActive ? 'text-[#C6A96A]' : 'text-[#6B7280] group-hover:text-[#1C2430]'}`
-                                })}
-                                {item.title}
-                            </Link>
-                        );
-                    })}
-                </nav>
+            <aside className="portal-sidebar-desktop hidden shrink-0 flex-col border-r border-gray-200 bg-white lg:flex">
+                <PortalSidebar navigation={navigation} roleTitle={roleTitle} pathname={pathname}
+                    collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
             </aside>
+
+            <dialog ref={drawer} id="portal-navigation-drawer" aria-label={`${roleTitle} navigation drawer`}
+                className="portal-sidebar-drawer"
+                onClose={() => setDrawerOpen(false)}
+                onClick={(event) => {
+                    if (event.target === event.currentTarget) drawer.current?.close();
+                }}>
+                <div className="flex h-full flex-col overflow-hidden border-r border-gray-200 bg-white">
+                    <PortalSidebar navigation={navigation} roleTitle={roleTitle} pathname={pathname}
+                        onClose={() => drawer.current?.close()} />
+                </div>
+            </dialog>
 
             {/* Main Content Area */}
             <div className="flex-1 flex flex-col min-w-0">
@@ -207,7 +207,14 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                 <header className="h-[88px] bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-8">
                     <div className="flex items-center">
                         <button
-                            onClick={() => setSidebarOpen(true)}
+                            type="button"
+                            aria-label="Open navigation"
+                            aria-controls="portal-navigation-drawer"
+                            aria-expanded={drawerOpen}
+                            onClick={() => {
+                                drawer.current?.showModal();
+                                setDrawerOpen(Boolean(drawer.current?.open));
+                            }}
                             className="lg:hidden p-2 -ml-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg mr-4 transition-colors"
                         >
                             <Menu className="w-6 h-6" />
@@ -313,7 +320,7 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
 
                 {/* Page Content */}
                 <main className="flex-1 overflow-y-auto p-4 lg:p-8 bg-[#F6F8FB]">
-                    <div className="max-w-6xl mx-auto w-full pb-8">
+                    <div className="portal-shell-content mx-auto w-full max-w-6xl pb-8">
                         {unreadCount > 0 && (
                             <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                                 <div>

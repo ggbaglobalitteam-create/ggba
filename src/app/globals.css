@@ -165,3 +165,110 @@ body {
   font-weight: 600;
   cursor: pointer;
 }
+
+.portal-sidebar-desktop {
+  width: 16rem;
+  transition: width 220ms ease;
+}
+
+.portal-sidebar-collapsed,
+.portal-sidebar-tooltip {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  html[data-portal-sidebar="collapsed"] .portal-sidebar-desktop {
+    width: 68px;
+  }
+
+  html[data-portal-sidebar="collapsed"] .portal-sidebar-desktop .portal-sidebar-header {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    padding-inline: 0;
+  }
+
+  html[data-portal-sidebar="collapsed"] .portal-sidebar-desktop .portal-sidebar-header a {
+    flex: none;
+  }
+
+  html[data-portal-sidebar="collapsed"] .portal-sidebar-desktop .portal-sidebar-logo {
+    height: 1.875rem;
+  }
+
+  html[data-portal-sidebar="collapsed"] .portal-sidebar-desktop .portal-sidebar-expanded {
+    display: none;
+  }
+
+  html[data-portal-sidebar="collapsed"] .portal-sidebar-desktop .portal-sidebar-collapsed {
+    display: block;
+  }
+
+  html[data-portal-sidebar="collapsed"] .portal-sidebar-desktop .portal-sidebar-navigation {
+    padding: 0.75rem 0.5rem;
+  }
+
+  html[data-portal-sidebar="collapsed"] .portal-sidebar-desktop .portal-sidebar-link {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  html[data-portal-sidebar="collapsed"] .portal-sidebar-tooltip {
+    display: block;
+    left: 76px;
+  }
+
+  .portal-shell-content {
+    transition: max-width 220ms ease;
+  }
+
+  html[data-portal-sidebar="collapsed"] .portal-shell-content {
+    max-width: 100%;
+  }
+}
+
+.portal-sidebar-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(16rem, calc(100vw - 2.5rem));
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  translate: -100% 0;
+  transition: translate 220ms ease, display 220ms allow-discrete, overlay 220ms allow-discrete;
+}
+
+.portal-sidebar-drawer[open] {
+  translate: 0 0;
+}
+
+.portal-sidebar-drawer::backdrop {
+  background-color: rgb(15 27 45 / 0);
+  transition: background-color 220ms ease, display 220ms allow-discrete, overlay 220ms allow-discrete;
+}
+
+.portal-sidebar-drawer[open]::backdrop {
+  background-color: rgb(15 27 45 / 0.5);
+}
+
+@starting-style {
+  .portal-sidebar-drawer[open] {
+    translate: -100% 0;
+  }
+
+  .portal-sidebar-drawer[open]::backdrop {
+    background-color: rgb(15 27 45 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-sidebar-desktop,
+  .portal-shell-content,
+  .portal-sidebar-drawer,
+  .portal-sidebar-drawer::backdrop {
+    transition: none;
+  }
+}
