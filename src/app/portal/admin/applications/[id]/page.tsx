@@ -537,19 +537,17 @@ export default function AdminApplicationDetailPage({ params }: { params: { id: s
                 <div>
                   <p className="text-xs font-bold text-emerald-700 uppercase tracking-widest">Submitted Form</p>
                   <p className="text-sm text-gray-700 mt-1">
-                    Full submitted form is generated as PDF at submission time.
+                    Download the saved answers grouped by form section.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {submittedFormPdf?.fileUrl ? (
+                  {typeof formData.__submittedAt === 'string' ? (
                     <a
-                      href={submittedFormPdf.fileUrl}
-                      target="_blank"
-                      rel="noreferrer"
+                      href={`/api/applications/${encodeURIComponent(application.id)}/form/pdf`}
                       className="inline-flex items-center gap-2 text-sm font-bold text-emerald-700 hover:text-emerald-800 bg-white border border-emerald-200 rounded-lg px-3 py-2"
                     >
                       <FileText className="w-4 h-4" />
-                      Open Submitted Form PDF
+                      Download submitted form PDF
                     </a>
                   ) : (
                     <span className="text-xs font-semibold text-gray-500">

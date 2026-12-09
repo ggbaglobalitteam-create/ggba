@@ -63,6 +63,7 @@ interface ProfileManagerProps {
 
 export function ProfileManager({ role }: ProfileManagerProps) {
   const { data: session } = useSession();
+  const userId = (session?.user as { id?: string } | undefined)?.id;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(true);
@@ -291,7 +292,12 @@ export function ProfileManager({ role }: ProfileManagerProps) {
             Manage your personal profile picture, contact details, agency credentials, and password.
           </p>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-3">
+          {role === "agent" && userId && (
+            <a href={`/api/agents/${encodeURIComponent(userId)}/profile/pdf`} className="text-sm font-semibold text-[#0F1B2D] underline">
+              Download registration PDF
+            </a>
+          )}
           <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#0F1B2D] text-[#C6A96A] border border-[#C6A96A]/30 shadow-sm">
             <ShieldCheck className="w-3.5 h-3.5 mr-1 text-[#C6A96A]" />
             {role?.toUpperCase() || "ACCOUNT"} PORTAL

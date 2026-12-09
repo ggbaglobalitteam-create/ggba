@@ -391,9 +391,15 @@ export function AgentProfileModal({
             )}
           </div>
 
-          <Button variant="outline" onClick={onClose} className="px-5 border-gray-200">
-            Close
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <a href={`/api/agents/${encodeURIComponent(agent.id)}/profile/pdf`}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F1B2D] underline">
+              <Download className="h-4 w-4" /> Download registration PDF
+            </a>
+            <Button variant="outline" onClick={onClose} className="px-5 border-gray-200">
+              Close
+            </Button>
+          </div>
         </div>
       </div>
     </div>

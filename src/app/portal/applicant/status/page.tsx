@@ -21,6 +21,8 @@ type StatusHistoryItem = {
 };
 
 type ApplicationDetail = {
+    id?: string;
+    formData?: Record<string, unknown>;
     createdAt?: string;
     statusHistory?: StatusHistoryItem[];
     appointments?: Array<{
@@ -130,6 +132,12 @@ export default function StatusPage() {
             <div className="mb-8">
                 <h1 className="text-3xl font-bold text-gray-900 mb-2 tracking-tight">Application Status Track</h1>
                 <p className="text-gray-500">Track the real-time progress of your visa application {currentAppId || ''}.</p>
+                {currentAppId && application?.id === currentAppId && typeof application.formData?.__submittedAt === 'string' && (
+                    <a href={`/api/applications/${encodeURIComponent(currentAppId)}/form/pdf`}
+                        className="mt-3 inline-block text-sm font-semibold text-[#0F1B2D] underline">
+                        Download submitted form PDF
+                    </a>
+                )}
                 {applications.length > 1 && (
                     <div className="mt-4 max-w-sm">
                         <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">Select Application</label>

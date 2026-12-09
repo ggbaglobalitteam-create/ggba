@@ -226,6 +226,9 @@ export default function CompleteProfilePage() {
             {isSubmitted && (
                 <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                     Your profile has already been submitted. The saved details remain editable here until the review outcome changes.
+                    <a href={`/api/agents/${encodeURIComponent(agentProfile.id)}/profile/pdf`} className="mt-2 block font-semibold underline">
+                        Download registration PDF
+                    </a>
                 </div>
             )}
 

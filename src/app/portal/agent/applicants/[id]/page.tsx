@@ -363,10 +363,15 @@ export default function ApplicantDetailPage({ params }: { params: { id: string }
                 <div>
                   <h2 className="font-bold text-gray-900 tracking-tight">Application Form</h2>
                   <p className="text-sm text-gray-500 mt-1">
-                    {currentStepNumber ? `Draft progress: step ${currentStepNumber}` : 'Draft progress available'}
+                    {isSubmitted ? 'Submitted form' : currentStepNumber ? `Draft progress: step ${currentStepNumber}` : 'Draft progress available'}
                   </p>
                 </div>
-                {!isSubmitted && (
+                {isSubmitted ? (
+                  <a className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F1B2D] underline"
+                    href={`/api/applications/${encodeURIComponent(application.id)}/form/pdf`}>
+                    <FileText className="h-4 w-4" /> Download submitted form PDF
+                  </a>
+                ) : (
                   <Link href={`/portal/agent/applicants/new?applicationId=${encodeURIComponent(application.id)}`}>
                     <Button className="shadow-sm">Edit / Manage Form</Button>
                   </Link>
