@@ -38,6 +38,12 @@ In **Admin → Organizations**, create an institution and add its staff by verif
 
 In an admin application, use **Application Assignments** to choose the institution and select the private documents to share, including the submitted form PDF when needed. Institution staff can post progress, request information, or record an admission decision. Their updates appear on the assignment for GGBA staff.
 
+## Agent reminders
+
+Netlify checks reminders daily at 03:00 UTC. The default schedule sends incomplete registration or KYC reminders every two days, checks for inactivity after 21 days since sign-up or last login, and checks for unresolved applications, documents or assigned actions after three days without progress.
+
+Set `CRON_SECRET` and the SMTP settings in the deployed environment. WhatsApp also needs `WHATSAPP_ENABLED=true`, approved utility templates for the three reminder rules, and agent opt-in. The protected reminder endpoint accepts `dryRun=1` for testing eligibility without sending or queueing messages.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

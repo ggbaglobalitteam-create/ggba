@@ -10,3 +10,15 @@ export function agentDocumentUploadPath(applicationId?: string | null): string {
 export function firstPendingUpload(applications: PendingApplicationSummary[]) {
   return applications.find((application) => application.missingDocuments > 0) ?? applications[0];
 }
+
+
+export function pendingWorkAction(application?: PendingApplicationSummary) {
+  if (application?.assignmentOnly) return { path: "/portal/assignments", label: "Open assigned work" };
+  if (application && application.missingDocuments === 0) {
+    const id = encodeURIComponent(application.id);
+    return application.formNotSubmitted
+      ? { path: `/portal/agent/applicants/new?applicationId=${id}`, label: "Resume application" }
+      : { path: `/portal/agent/applicants/${id}`, label: "Review application" };
+  }
+  return { path: agentDocumentUploadPath(application?.id), label: "Upload documents" };
+}

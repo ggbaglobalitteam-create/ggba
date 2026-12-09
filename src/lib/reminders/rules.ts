@@ -43,14 +43,14 @@ export type ReminderConfig = {
 
 function readInt(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 export function getReminderConfig(env: NodeJS.ProcessEnv = process.env): ReminderConfig {
   return {
     kycStartDays: readInt(env.REMINDER_KYC_START_DAYS, 2),
     kycRepeatDays: readInt(env.REMINDER_KYC_REPEAT_DAYS, 2),
-    kycMaxAttempts: readInt(env.REMINDER_KYC_MAX_ATTEMPTS, 5),
+    kycMaxAttempts: readInt(env.REMINDER_KYC_MAX_ATTEMPTS, Infinity),
     inactiveDays: readInt(env.REMINDER_INACTIVE_DAYS, 21),
     inactiveRepeatDays: readInt(env.REMINDER_INACTIVE_REPEAT_DAYS, 7),
     inactiveMaxAttempts: readInt(env.REMINDER_INACTIVE_MAX_ATTEMPTS, 3),
@@ -192,29 +192,14 @@ export type PendingApplicationSummary = {
   updatedAt: Date;
   missingDocuments: number;
   formNotSubmitted: boolean;
+  actionRequested?: boolean;
+  assignmentOnly?: boolean;
 };
 
 export function isFormSubmitted(formData: unknown): boolean {
   if (!formData || typeof formData !== "object") return false;
   const submittedAt = (formData as Record<string, unknown>).__submittedAt;
   return typeof submittedAt === "string" && submittedAt.trim().length > 0;
-}
-
-export function hasPendingDocumentWork(documents: Array<{ status: string }>): boolean {
-  return documents.some((doc) => doc.status === "PENDING" || doc.status === "REJECTED");
-}
-
-/**
- * A single application is "pending work" when it is still open for the agent and
- * something is missing either from the form or from the document set.
- */
-export function isApplicationPendingWork(input: {
-  status: string;
-  formData: unknown;
-  documents: Array<{ status: string }>;
-}): boolean {
-  if (input.status !== "PENDING" && input.status !== "REQUIRES_INFO") return false;
-  return !isFormSubmitted(input.formData) || hasPendingDocumentWork(input.documents);
 }
 
 export function summarizePendingApplication(input: {
@@ -224,18 +209,26 @@ export function summarizePendingApplication(input: {
   status: string;
   updatedAt: Date;
   formData: unknown;
-  documents: Array<{ status: string }>;
+  documents: Array<{ documentId: string; status: string; fileUrl: string | null }>;
+  requiredDocumentIds?: string[];
 }): PendingApplicationSummary {
-  const pending = input.documents.filter(
-    (doc) => doc.status === "PENDING" || doc.status === "REJECTED"
-  );
+  const pending = new Set(input.documents.filter((doc) =>
+    doc.status === "PENDING" || doc.status === "REJECTED"
+  ).map((doc) => doc.documentId));
+  const uploaded = new Set(input.documents.filter((doc) =>
+    doc.fileUrl && (doc.status === "UPLOADED" || doc.status === "VERIFIED")
+  ).map((doc) => doc.documentId));
+  for (const id of input.requiredDocumentIds ?? []) {
+    if (!uploaded.has(id)) pending.add(id);
+  }
   return {
     id: input.id,
     reference: input.reference,
     destinationCountry: input.destinationCountry,
     status: input.status,
     updatedAt: input.updatedAt,
-    missingDocuments: pending.length,
+    missingDocuments: pending.size,
+    actionRequested: input.status === "REQUIRES_INFO",
     formNotSubmitted: !isFormSubmitted(input.formData),
   };
 }

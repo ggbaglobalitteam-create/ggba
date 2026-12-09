@@ -1,7 +1,7 @@
 import { sendEmail } from "@/lib/email/smtp";
 import { wrapInGgbaEmailLayout } from "@/lib/email/templateEngine";
 import { formatApplicationRef } from "@/lib/displayId";
-import { agentDocumentUploadPath } from "@/lib/reminders/links";
+import { pendingWorkAction } from "@/lib/reminders/links";
 import {
   missingAgentDocuments,
   missingAgentProfileFields,
@@ -56,10 +56,13 @@ export async function sendKycReminderEmail(params: {
     taxId?: string | null;
   } | null;
   documentTypes: string[];
+  emailVerified: boolean;
+  path: string;
 }) {
   const missingProfile = missingAgentProfileFields(params.profile);
   const missingDocs = missingAgentDocuments(params.documentTypes);
   const outstanding: string[] = [];
+  if (!params.emailVerified) outstanding.push("• Verify your email address to finish registration.");
 
   if (missingProfile.length) {
     outstanding.push(`• Profile details still missing: ${missingProfile.join(", ")}.`);
@@ -88,7 +91,7 @@ ${signature()}`;
     subject: `${appName()} — finish your partner verification`,
     body,
     actionText: "Complete verification",
-    actionUrl: portalUrl("/portal/agent/upload-documents/self"),
+    actionUrl: portalUrl(params.path),
   });
 }
 
@@ -132,6 +135,7 @@ export async function sendPendingWorkReminderEmail(params: {
   const lines = params.applications.map((app) => {
     const reasons: string[] = [];
     if (app.formNotSubmitted) reasons.push("application form not submitted");
+    if (app.actionRequested) reasons.push("action requested by GGBA");
     if (app.missingDocuments > 0) {
       reasons.push(
         `${app.missingDocuments} document${app.missingDocuments === 1 ? "" : "s"} pending`
@@ -145,34 +149,39 @@ export async function sendPendingWorkReminderEmail(params: {
 
   const more =
     params.totalCount > params.shownCount
-      ? `\n…and ${params.totalCount - params.shownCount} more case${
+      ? `\n…and ${params.totalCount - params.shownCount} more item${
           params.totalCount - params.shownCount === 1 ? "" : "s"
         } in your portal.`
       : "";
 
   const body = `${greeting(params.firstName)}
 
-${params.totalCount === 1 ? "One applicant case" : `${params.totalCount} applicant cases`} under ${
+${params.totalCount === 1 ? "One item" : `${params.totalCount} items`} under ${
     params.companyName ? `${params.companyName}` : "your agency"
   } still need${params.totalCount === 1 ? "s" : ""} action before we can proceed:
 
 ${lines.join("\n")}${more}
 
-Please complete the missing forms and documents so the applications do not fall out of the processing queue.
+Please review the outstanding items and complete the requested work so processing can continue.
 
 ${signature()}`;
 
+  const primary = params.totalCount === 1 && params.applications[0]
+    ? pendingWorkAction(params.applications[0])
+    : params.applications.every((app) => app.assignmentOnly)
+      ? { label: "Open assigned work", path: "/portal/assignments" }
+      : { label: "View agent applications", path: "/portal/agent/applicants" };
   await deliver({
     to: params.to,
-    subject: `${appName()} — ${params.totalCount} case${
+    subject: `${appName()} — ${params.totalCount} item${
       params.totalCount === 1 ? "" : "s"
     } waiting on you`,
     body,
-    actionText: params.totalCount === 1 ? "Upload documents" : "View all document uploads",
-    actionUrl: portalUrl(agentDocumentUploadPath(params.totalCount === 1 ? params.applications[0]?.id : undefined)),
-    links: params.totalCount > 1 ? params.applications.map((app) => ({
-      label: `Upload documents for ${formatApplicationRef(app.id)}`,
-      url: portalUrl(agentDocumentUploadPath(app.id)),
-    })) : undefined,
+    actionText: primary.label,
+    actionUrl: portalUrl(primary.path),
+    links: params.totalCount > 1 ? params.applications.map((app) => {
+      const action = pendingWorkAction(app);
+      return { label: `${action.label} for ${formatApplicationRef(app.id)}`, url: portalUrl(action.path) };
+    }) : undefined,
   });
 }
