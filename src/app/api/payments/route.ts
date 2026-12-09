@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
+import { couponDiscount } from "@/lib/gamification/partnerWallet";
 
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
@@ -11,6 +13,7 @@ const bodySchema = z.object({
   amount: z.number().positive(),
   currency: z.string().min(1).default("EUR"),
   method: z.string().min(1),
+  expectedCouponDiscount: z.number().nonnegative().optional(),
 });
 
 export async function POST(req: Request) {
@@ -33,26 +36,59 @@ export async function POST(req: Request) {
     if (!agent || app.agentId !== agent.id) return jsonError(403, "Forbidden", "FORBIDDEN");
   }
 
-  const created = await prisma.payment.create({
-    data: {
-      applicationId: parsed.data.applicationId,
-      amount: parsed.data.amount,
-      currency: parsed.data.currency,
-      method: parsed.data.method,
-      status: "PENDING",
-    },
+  const { amount, currency, method, expectedCouponDiscount } = parsed.data;
+  const result = await prisma.$transaction(async (tx) => {
+    let discount: number | null = null;
+    if (role === "AGENT") {
+      await tx.$queryRaw`SELECT id FROM "Application" WHERE id = ${app.id} FOR NO KEY UPDATE`;
+      const current = await tx.application.findUniqueOrThrow({ where: { id: app.id }, select: { partnerCouponAt: true } });
+      if (current.partnerCouponAt) {
+        const priorPayment = await tx.payment.findUnique({ where: { partnerCouponApplicationId: app.id } });
+        if (!priorPayment) {
+          discount = couponDiscount(currency);
+          if (discount === null) return jsonError(409, "GGBA needs to confirm the exchange rate for this coupon before you can record payment.", "COUPON_RATE_UNAVAILABLE");
+          if (expectedCouponDiscount !== undefined && expectedCouponDiscount !== discount) {
+            return jsonError(409, "The coupon amount changed. Reload the payment page to review the total.", "COUPON_AMOUNT_CHANGED");
+          }
+          if (amount < discount) return jsonError(400, "The selected services total must cover the coupon value.", "TOTAL_BELOW_COUPON");
+        } else if (expectedCouponDiscount) {
+          const originalAmount = priorPayment.amount.plus(priorPayment.partnerCouponDiscount ?? 0);
+          if (method === priorPayment.method && currency === priorPayment.currency && originalAmount.eq(amount) &&
+              priorPayment.partnerCouponDiscount?.eq(expectedCouponDiscount)) {
+            return NextResponse.json(priorPayment);
+          }
+          return jsonError(409, "The coupon has already been used. Reload the payment page.", "COUPON_USED");
+        }
+      } else if (expectedCouponDiscount) {
+        return jsonError(409, "A partner coupon is no longer available for this application.", "COUPON_UNAVAILABLE");
+      }
+    }
+    return tx.payment.create({
+      data: {
+        applicationId: app.id,
+        amount: new Prisma.Decimal(amount).minus(discount ?? 0),
+        currency,
+        method,
+        status: "PENDING",
+        partnerCouponApplicationId: discount === null ? null : app.id,
+        partnerCouponDiscount: discount,
+      },
+    });
   });
+  if (result instanceof Response) return result;
+  const created = result;
+  const paymentAmount = created.amount.toFixed(2);
 
   notifyAdminOnEvent({
     eventType: "PAYMENT_RECEIVED",
-    title: `Payment Received: €${parsed.data.amount} for App #${parsed.data.applicationId.slice(-8)}`,
-    body: `A payment of ${parsed.data.currency} ${parsed.data.amount} via ${parsed.data.method} was initiated for application ${parsed.data.applicationId}.`,
+    title: `Payment Received: ${created.currency} ${paymentAmount} for App #${parsed.data.applicationId.slice(-8)}`,
+    body: `A payment of ${created.currency} ${paymentAmount} via ${parsed.data.method} was initiated for application ${parsed.data.applicationId}.`,
     applicationId: parsed.data.applicationId,
     actionUrl: "/portal/admin/payments",
     actionText: "Inspect Payment →",
     metadata: {
       applicationId: parsed.data.applicationId,
-      amount: `${parsed.data.currency} ${parsed.data.amount}`,
+      amount: `${created.currency} ${paymentAmount}`,
       method: parsed.data.method,
     },
   }).catch((err) => console.error("Admin notification error on payment:", err));
@@ -61,7 +97,7 @@ export async function POST(req: Request) {
     notifyAgentOnApplicationEvent({
       applicationId: parsed.data.applicationId,
       title: "Application Payment Recorded",
-      summary: `Payment of ${parsed.data.currency} ${parsed.data.amount} via ${parsed.data.method} was initiated.`,
+      summary: `Payment of ${created.currency} ${paymentAmount} via ${parsed.data.method} was initiated.`,
       notificationType: "SYSTEM",
       portalPath: `/portal/agent/applicants/${parsed.data.applicationId}`,
     }).catch((err) => console.error("Agent payment notification error:", err));

@@ -20,6 +20,12 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Partner rewards
+
+Apply the Prisma migrations to the target database with `npx prisma migrate deploy`. Set `PARTNER_COUPON_EUR_PER_USD` to GGBA's approved EUR-per-USD settlement rate before activating memberships. The agent payment page uses that rate to show and apply the EUR value of the $10 coupon.
+
+Approved agents request memberships in **Rewards**. Staff verify the USD payment separately and confirm it in **Partner Rewards** to issue coupons. Staff also use **Partner Rewards** to mark XP redemptions fulfilled after delivery.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -50,6 +50,8 @@ export default function AgentPaymentPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   const [feeNote, setFeeNote] = useState("");
+  const [couponPreview, setCouponPreview] = useState<{ applicationId: string; discount: number | null } | null>(null);
+  const [paymentError, setPaymentError] = useState("");
   const [applications, setApplications] = useState<AgentApplicationItem[]>([]);
   const [selectedApplicationId, setSelectedApplicationId] = useState<string | null>(null);
   const [selectedServiceIds, setSelectedServiceIds] = useState<ServiceId[]>([]);
@@ -94,6 +96,24 @@ export default function AgentPaymentPage() {
     void loadConfig();
   }, [router, selectedApplicationId]);
 
+  useEffect(() => {
+    if (!selectedApplicationId) return;
+    const controller = new AbortController();
+    fetch(`/api/applications/${selectedApplicationId}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not check the application coupon. Reload and try again.");
+        const application = await response.json();
+        setCouponPreview({
+          applicationId: selectedApplicationId,
+          discount: application.partnerCoupon ? application.partnerCoupon.eurDiscount : 0,
+        });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setPaymentError(error.message);
+      });
+    return () => controller.abort();
+  }, [selectedApplicationId]);
+
   const toggleService = (serviceId: ServiceId) => {
     setSelectedServiceIds((prev) =>
       prev.includes(serviceId) ? prev.filter((item) => item !== serviceId) : [...prev, serviceId]
@@ -122,7 +142,9 @@ export default function AgentPaymentPage() {
 
   const isOtherSelected = selectedServiceIds.includes("other");
   const hasValidOther = !isOtherSelected || (otherServiceLabel.trim().length > 0 && normalizedOtherAmount > 0);
-  const canSubmitPayment = Boolean(method) && totalAmount > 0 && selectedServiceIds.length > 0 && hasValidOther;
+  const discount = couponPreview?.applicationId === selectedApplicationId ? couponPreview?.discount : undefined;
+  const payable = Math.max(0, totalAmount - (discount ?? 0));
+  const canSubmitPayment = Boolean(method) && discount != null && totalAmount >= discount && totalAmount > 0 && selectedServiceIds.length > 0 && hasValidOther;
 
   const displaySelectedItems = useMemo(
     () =>
@@ -136,6 +158,7 @@ export default function AgentPaymentPage() {
   const handlePayNow = async () => {
     if (!method || !canSubmitPayment || !selectedApplicationId) return;
     setIsSubmitting(true);
+    setPaymentError("");
     try {
       const config = await visaConfigService.getById(selectedApplicationId);
       if (!config) {
@@ -144,7 +167,7 @@ export default function AgentPaymentPage() {
       }
 
       const methodLabel = method === "card" ? "Credit / Debit Card" : "Bank Transfer";
-      await fetch("/api/payments", {
+      const response = await fetch("/api/payments", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -153,10 +176,17 @@ export default function AgentPaymentPage() {
           currency: "EUR",
           method: methodLabel,
           services: displaySelectedItems,
+          expectedCouponDiscount: discount,
         }),
       });
 
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.error || "Could not record the payment. Try again.");
+      }
       router.push(toAgentRoute(getPostPaymentRoute(config), selectedApplicationId));
+    } catch (error) {
+      setPaymentError(error instanceof Error ? error.message : "Could not record the payment.");
     } finally {
       setIsSubmitting(false);
     }
@@ -178,6 +208,7 @@ export default function AgentPaymentPage() {
               value={selectedApplicationId || ""}
               onChange={(e) => {
                 const next = e.target.value;
+                setPaymentError("");
                 setSelectedApplicationId(next);
                 applicationService.setCurrentApplicationId(next);
               }}
@@ -285,9 +316,16 @@ export default function AgentPaymentPage() {
                 </div>
               )}
 
+              {discount != null && discount > 0 && (
+                <div className="flex justify-between gap-3 text-sm font-medium text-emerald-700">
+                  <span>$10 partner coupon</span><span>−{euro.format(discount)}</span>
+                </div>
+              )}
+              {discount != null && discount > totalAmount && totalAmount > 0 && <p role="status" className="text-sm text-amber-700">The selected services total must cover the coupon value.</p>}
+              {discount === null && <p role="status" className="text-sm text-amber-700">Your $10 coupon is reserved. Contact GGBA to confirm the EUR conversion before recording payment.</p>}
               <div className="pt-4 mt-2 border-t border-dashed border-gray-200 flex justify-between items-center">
                 <span className="font-semibold text-gray-900 uppercase tracking-widest text-sm">Total Amount</span>
-                <span className="text-2xl font-bold text-[#C6A96A]">{euro.format(totalAmount)}</span>
+                <span className="text-2xl font-bold text-[#C6A96A]">{euro.format(payable)}</span>
               </div>
             </div>
           </Card>
@@ -320,8 +358,9 @@ export default function AgentPaymentPage() {
             </label>
           </div>
 
+          {paymentError && <p role="alert" className="text-sm text-red-700">{paymentError}</p>}
           <Button fullWidth size="lg" disabled={!canSubmitPayment || isSubmitting} isLoading={isSubmitting} onClick={handlePayNow} className="py-4 text-base shadow-lg shadow-blue-500/20">
-            Pay Now - {euro.format(totalAmount)}
+            Pay Now - {euro.format(payable)}
           </Button>
         </div>
       </div>

@@ -13,6 +13,9 @@ import { createNotifications, listAdminUserIds } from "@/lib/notifications";
 import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
 import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationService";
 
+import { awardCleanFileXp, couponDiscount, reserveCoupon } from "@/lib/gamification/partnerWallet";
+import { isPartnerApplication } from "@/lib/gamification/tiers";
+
 const SUBMITTED_AT_KEY = "__submittedAt";
 
 const patchSchema = z.object({
@@ -68,7 +71,11 @@ export async function GET(_req: Request, ctx: { params: { id: string } }) {
     if (!agent || app.agentId !== agent.id) return jsonError(403, "Forbidden", "FORBIDDEN");
   }
 
-  return NextResponse.json(app);
+  const partnerCoupon = role === "AGENT" && app.partnerCouponAt &&
+    !app.payments.some((payment) => payment.partnerCouponApplicationId === app.id)
+    ? { eurDiscount: couponDiscount("EUR") }
+    : null;
+  return NextResponse.json({ ...app, partnerCoupon });
 }
 
 export async function PATCH(req: Request, ctx: { params: { id: string } }) {
@@ -159,6 +166,12 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
         data: { formData: nextFormData },
       });
       if (!claimed.count) return null;
+      if (existing.agentId && isPartnerApplication(existing.destinationCountry, existing.purpose)) {
+        if (existing.status !== "REJECTED" && config.flow?.requiresPayment) {
+          await reserveCoupon(tx, existing.agentId, existing.id);
+        }
+        await awardCleanFileXp(tx, existing.id);
+      }
       const app = await tx.application.findUniqueOrThrow({ where: { id: existing.id } });
       await tx.statusHistory.create({
         data: {

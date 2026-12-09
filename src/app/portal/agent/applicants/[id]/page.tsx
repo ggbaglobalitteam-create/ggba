@@ -50,6 +50,8 @@ type ApplicationDetail = {
   payments?: Array<{
     id: string;
     amount: number | string;
+    currency?: string;
+    partnerCouponDiscount?: number | string | null;
     status: string;
     method: string;
     createdAt: string;
@@ -490,7 +492,8 @@ export default function ApplicantDetailPage({ params }: { params: { id: string }
                       </p>
                     </div>
                     <div className="text-left sm:text-right mt-3 sm:mt-0">
-                      <p className="font-bold text-emerald-600 text-xl">€{Number(payment.amount).toFixed(2)}</p>
+                      <p className="font-bold text-emerald-600 text-xl">{payment.currency === "EUR" || !payment.currency ? "€" : `${payment.currency} `}{Number(payment.amount).toFixed(2)}</p>
+                      {payment.partnerCouponDiscount != null && <p className="mt-1 text-xs text-emerald-700">$10 partner coupon applied</p>}
                       <span className="inline-block mt-1 bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider border border-emerald-200/50">
                         {String(payment.status)}
                       </span>

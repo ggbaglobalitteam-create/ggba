@@ -7,6 +7,9 @@ import { uploadToSupabaseS3 } from "@/lib/storage/supabaseS3";
 import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
 import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationService";
 
+import { awardCleanFileXp } from "@/lib/gamification/partnerWallet";
+import { isPartnerApplication } from "@/lib/gamification/tiers";
+
 const metaSchema = z.object({
   documentId: z.string().regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}$/),
   name: z.string().trim().min(1).max(150).optional(),
@@ -24,7 +27,7 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
   }
 
   const id = ctx.params.id;
-  const app = await prisma.application.findUnique({ where: { id }, select: { id: true, applicantId: true, agentId: true } });
+  const app = await prisma.application.findUnique({ where: { id }, select: { id: true, applicantId: true, agentId: true, destinationCountry: true, purpose: true } });
   if (!app) return jsonError(404, "Not found", "NOT_FOUND");
 
   if (role === "APPLICANT" && app.applicantId !== userId) return jsonError(403, "Forbidden", "FORBIDDEN");
@@ -44,6 +47,9 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
   if (!parsed.success) return jsonError(400, "Invalid form data", "VALIDATION_ERROR");
 
   if (!(file instanceof File)) return jsonError(400, "Missing file", "VALIDATION_ERROR");
+  if (file.size === 0 && app.agentId && isPartnerApplication(app.destinationCountry, app.purpose)) {
+    return jsonError(400, "File is empty", "VALIDATION_ERROR");
+  }
   if (file.size > 5 * 1024 * 1024) return jsonError(400, "File exceeds 5MB limit", "VALIDATION_ERROR");
 
   const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/jpg"]);
@@ -68,21 +74,30 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
     return jsonError(500, "Failed to upload file", "STORAGE_UPLOAD_FAILED");
   }
 
-  const doc = await prisma.document.upsert({
-    where: { applicationId_documentId: { applicationId: id, documentId: parsed.data.documentId } },
-    create: {
-      applicationId: id,
-      documentId: parsed.data.documentId,
-      name: parsed.data.name || parsed.data.documentId,
-      status: "UPLOADED",
-      fileUrl,
-    },
-    update: {
-      name: parsed.data.name || undefined,
-      status: "UPLOADED",
-      fileUrl,
-      verificationNote: null,
-    },
+  const doc = await prisma.$transaction(async (tx) => {
+    const eligible = app.agentId && isPartnerApplication(app.destinationCountry, app.purpose);
+    if (eligible) {
+      // Serialize checklist evaluation with submission and other uploads on this application.
+      await tx.$queryRaw`SELECT id FROM "Application" WHERE id = ${id} FOR NO KEY UPDATE`;
+    }
+    const updated = await tx.document.upsert({
+      where: { applicationId_documentId: { applicationId: id, documentId: parsed.data.documentId } },
+      create: {
+        applicationId: id,
+        documentId: parsed.data.documentId,
+        name: parsed.data.name || parsed.data.documentId,
+        status: "UPLOADED",
+        fileUrl,
+      },
+      update: {
+        name: parsed.data.name || undefined,
+        status: "UPLOADED",
+        fileUrl,
+        verificationNote: null,
+      },
+    });
+    if (eligible) await awardCleanFileXp(tx, id);
+    return updated;
   });
 
   notifyAdminOnEvent({

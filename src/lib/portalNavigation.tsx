@@ -58,6 +58,7 @@ export const adminNavigation: NavItem[] = [
   { title: "Overview", href: "/portal/admin/dashboard", icon: <LayoutDashboard /> },
   { title: "Applications", href: "/portal/admin/applications", icon: <FileStack /> },
   { title: "Payments", href: "/portal/admin/payments", icon: <CreditCard /> },
+  { title: "Partner Rewards", href: "/portal/admin/partner-rewards", icon: <Trophy /> },
   { title: "User Management", href: "/portal/admin/users", icon: <UserCog /> },
   { title: "Analytics", href: "/portal/admin/analytics", icon: <BarChart3 /> },
   { title: "Marketing", href: "/portal/admin/marketing", icon: <Megaphone /> },

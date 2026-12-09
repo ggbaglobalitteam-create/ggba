@@ -298,7 +298,7 @@
   {
     "id": "agent-tiers",
     "question": "How do agent tiers work?",
-    "answer": "Tiers are calculated from submitted and approved applications and your conversion rate. Open Rewards to see your current tier, progress to the next one and the benefits listed for each level.",
+    "answer": "Open Rewards in the agent portal to compare the five annual membership plans, request a plan or upgrade, and view your coupon wallet. Eligible student and work applications in Belarus and Georgia earn XP once the submitted file has all required documents. You can redeem XP for Fast-Track passes, mock interviews or sponsored social media ads.",
     "keywords": ["tier", "reward", "gold", "silver", "platinum", "conversion", "agent"],
     "links": [{ "label": "Rewards", "href": "/portal/agent/rewards" }],
     "audience": "AGENT",
