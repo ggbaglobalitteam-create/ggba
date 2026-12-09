@@ -6,10 +6,12 @@ import { useSearchParams } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { track } from '@/lib/analytics/track';
+import { getSafePortalRedirect } from '@/lib/portalRedirect';
 
 function VerifyOtpContent() {
     const searchParams = useSearchParams();
     const id = searchParams.get('id') || '';
+    const destination = getSafePortalRedirect(searchParams.get('from'));
     const displayEmail = id || 'test@example.com';
     const router = useRouter();
     const [otp, setOtp] = useState(['', '', '', '', '', '']);
@@ -74,7 +76,6 @@ function VerifyOtpContent() {
 
             const data = await res.json().catch(() => ({}));
 
-            const institutionLogin = searchParams.get('from') === '/portal/institution';
             if (data?.autoLoginToken) {
                 setSuccessMessage('Identity verified! Directing to your portal session...');
                 const signInRes = await signIn('credentials', {
@@ -85,12 +86,10 @@ function VerifyOtpContent() {
 
                 if (signInRes?.ok) {
                     const userRole = String(data.role || searchParams.get('role') || 'applicant').toLowerCase();
-                    const targetRoute = institutionLogin ? '/portal/institution' :
-                        userRole === 'admin'
-                            ? '/portal/admin/dashboard'
-                            : userRole === 'agent'
-                                ? '/portal/agent/dashboard'
-                                : '/portal/applicant/dashboard';
+                    const targetRoute = destination ?? (
+                        userRole === 'admin' ? '/portal/admin/dashboard' :
+                            userRole === 'agent' ? '/portal/agent/dashboard' : '/portal/applicant/dashboard'
+                    );
 
                     router.replace(targetRoute);
                     router.refresh();
@@ -100,9 +99,9 @@ function VerifyOtpContent() {
 
             // Fallback if auto-login is not supported or token failed
             setIsLoading(false);
-            router.push(institutionLogin
-                ? '/portal/login?verified=true&from=%2Fportal%2Finstitution'
-                : '/portal/login?verified=true');
+            const query = new URLSearchParams({ verified: 'true' });
+            if (destination) query.set('from', destination);
+            router.push(`/portal/login?${query}`);
         } catch (err) {
             console.error(err);
             setIsLoading(false);

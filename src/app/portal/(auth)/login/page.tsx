@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signIn, useSession } from 'next-auth/react';
+import { getSafePortalRedirect } from '@/lib/portalRedirect';
 
 import { Eye, EyeOff, User } from 'lucide-react';
 
@@ -17,13 +18,6 @@ function getAuthErrorMessage(error: string) {
     return 'Unable to sign in right now. Please try again.';
 }
 
-function getSafePortalRedirect(target: string | null) {
-    if (!target || !target.startsWith('/portal/')) {
-        return '/portal';
-    }
-    return target;
-}
-
 function LoginPageContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -34,7 +28,7 @@ function LoginPageContent() {
     const [isOtpLoading, setIsOtpLoading] = useState(false);
     const lastShownError = useRef<string | null>(null);
     const authError = searchParams.get('error');
-    const redirectTarget = getSafePortalRedirect(searchParams.get('from'));
+    const redirectTarget = getSafePortalRedirect(searchParams.get('from')) ?? '/portal';
     const institutionLogin = redirectTarget === '/portal/institution';
 
     useEffect(() => {
@@ -88,7 +82,7 @@ function LoginPageContent() {
                     setIsOtpLoading(false);
                     alert('Your email is not verified yet. We sent a new OTP to your email.');
                     const query = new URLSearchParams({ id: preLogin.email, role: redirectRole });
-                    if (institutionLogin) query.set('from', redirectTarget);
+                    if (redirectTarget !== '/portal') query.set('from', redirectTarget);
                     router.push(`/portal/verify-otp?${query}`);
                     return;
                 }

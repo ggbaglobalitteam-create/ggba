@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Bell, MessageSquare, Paperclip, Send, UploadCloud } from "lucide-react";
 
 import { Card } from "@/components/portal/Card";
@@ -8,6 +9,7 @@ import { Button } from "@/components/portal/Button";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { applicationService } from "@/lib/services/applicationService";
 import { documentService } from "@/lib/services/documentService";
+import { agentDocumentUploadPath, PENDING_WORK_REMINDER_TITLE } from "@/lib/reminders/links";
 
 type PortalRole = "applicant" | "agent";
 
@@ -38,11 +40,16 @@ type NotificationItem = {
 type FeedItem = {
   id: string;
   kind: "message" | "notification";
+  uploadPath?: string;
   title: string;
   message: string;
   createdAt: string;
   isRead: boolean;
 };
+
+function visibleForApplication(item: NotificationItem, applicationId: string) {
+  return !item.applicationId || item.applicationId === applicationId || item.title === PENDING_WORK_REMINDER_TITLE;
+}
 
 function slugify(value: string) {
   return value
@@ -98,7 +105,7 @@ export function ApplicationNotificationsPanel({ role }: { role: PortalRole }) {
       const nextMessages = Array.isArray(messageJson?.items) ? messageJson.items : [];
       const allNotifications = Array.isArray(notificationJson?.items) ? notificationJson.items : [];
       const nextNotifications = allNotifications.filter(
-        (item: NotificationItem) => !item?.applicationId || item.applicationId === currentAppId
+        (item: NotificationItem) => item && visibleForApplication(item, currentAppId)
       );
 
       setMessages(nextMessages);
@@ -137,7 +144,7 @@ export function ApplicationNotificationsPanel({ role }: { role: PortalRole }) {
           const notificationJson = await notificationRes?.json().catch(() => ({}));
           const allNotifications = Array.isArray(notificationJson?.items) ? notificationJson.items : [];
           const nextNotifications = allNotifications.filter(
-            (item: NotificationItem) => !item?.applicationId || item.applicationId === currentAppId
+            (item: NotificationItem) => item && visibleForApplication(item, currentAppId)
           );
           setNotifications(nextNotifications);
         }
@@ -164,6 +171,8 @@ export function ApplicationNotificationsPanel({ role }: { role: PortalRole }) {
       kind: "notification",
       title: item.title || "Notification",
       message: item.body || item.title || "Notification",
+      uploadPath: role === "agent" && item.title === PENDING_WORK_REMINDER_TITLE
+        ? agentDocumentUploadPath(item.applicationId) : undefined,
       createdAt: item.createdAt,
       isRead: Boolean(item.isRead),
     }));
@@ -171,7 +180,7 @@ export function ApplicationNotificationsPanel({ role }: { role: PortalRole }) {
     return [...messageItems, ...notificationItems].sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-  }, [messages, notifications]);
+  }, [messages, notifications, role]);
 
   const handleSubmit = async () => {
     if (!currentAppId) return;
@@ -289,6 +298,7 @@ export function ApplicationNotificationsPanel({ role }: { role: PortalRole }) {
                       <h3 className="font-semibold text-gray-900">{item.title}</h3>
                     </div>
                     <p className="text-sm text-gray-600 leading-relaxed mt-2 whitespace-pre-wrap">{item.message}</p>
+                    {item.uploadPath && <Link href={item.uploadPath} className="mt-2 inline-block text-sm font-semibold text-[#0F1B2D] underline">Upload documents</Link>}
                   </div>
                   <span className="text-[11px] text-gray-400 whitespace-nowrap">{new Date(item.createdAt).toLocaleString()}</span>
                 </div>

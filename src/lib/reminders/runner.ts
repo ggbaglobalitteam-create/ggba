@@ -1,6 +1,7 @@
 import { queueWhatsAppUpdate } from "@/lib/whatsapp/queue";
 import { prisma } from "@/lib/prisma";
 import { createNotifications } from "@/lib/notifications";
+import { agentDocumentUploadPath, firstPendingUpload, PENDING_WORK_REMINDER_TITLE } from "./links";
 import {
   sendInactiveReminderEmail,
   sendKycReminderEmail,
@@ -88,9 +89,9 @@ async function recordReminder(params: {
   });
 }
 
-async function notifyInApp(userId: string, title: string, body: string) {
+async function notifyInApp(userId: string, title: string, body: string, applicationId?: string) {
   try {
-    await createNotifications(prisma, [{ userId, type: "SYSTEM", title, body }]);
+    await createNotifications(prisma, [{ userId, type: "SYSTEM", title, body, applicationId }]);
   } catch {
     // In-app notifications are best-effort; the email is the source of truth.
   }
@@ -437,10 +438,11 @@ export async function runPendingWorkReminders(
         result.skipped += 1;
         continue;
       }
+      const applicationId = firstPendingUpload(entry.items)?.id;
       await queueWhatsAppUpdate({
         event: "PENDING_WORK", key: dedupeKey, userId: entry.agentUserId,
-        path: entry.items.length === 1 ? `/portal/agent/upload-documents/${entry.items[0].id}` : "/portal/agent/upload-documents",
-        applicationId: entry.items.length === 1 ? entry.items[0].id : undefined,
+        path: agentDocumentUploadPath(applicationId),
+        applicationId,
       }).catch(() => console.error("Could not queue WhatsApp reminder", "PENDING_WORK"));
       await sendPendingWorkReminderEmail({
         to: entry.agentEmail,
@@ -458,8 +460,9 @@ export async function runPendingWorkReminders(
       });
       await notifyInApp(
         entry.agentUserId,
-        "Cases waiting on you",
-        `${entry.items.length} application${entry.items.length === 1 ? "" : "s"} still need forms or documents before processing can continue.`
+        PENDING_WORK_REMINDER_TITLE,
+        `${entry.items.length} application${entry.items.length === 1 ? "" : "s"} still need forms or documents before processing can continue.`,
+        applicationId
       );
       result.sent += 1;
       result.details.push({ userId: entry.agentUserId, email: entry.agentEmail, outcome: "SENT" });

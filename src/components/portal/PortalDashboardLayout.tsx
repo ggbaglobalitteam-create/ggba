@@ -8,6 +8,7 @@ import { useRole } from '@/context/RoleContext';
 import { useSession } from 'next-auth/react';
 import RegistrationNotice from '@/components/layout/RegistrationNotice';
 import PortalAiAssistant from '@/components/ai/PortalAiAssistant';
+import { agentDocumentUploadPath, PENDING_WORK_REMINDER_TITLE } from '@/lib/reminders/links';
 
 export interface NavItem {
     title: string;
@@ -53,7 +54,8 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
         .join('') || 'U';
 
     const notificationHref = useMemo(() => {
-        return (applicationId?: string | null) => {
+        return ({ title, applicationId }: DashboardNotification) => {
+            if (role === 'agent' && title === PENDING_WORK_REMINDER_TITLE) return agentDocumentUploadPath(applicationId);
             if (!applicationId) return '#';
             if (pathname?.startsWith('/portal/institution')) return '/portal/institution#applications';
             if (role === 'admin') return `/portal/admin/applications/${applicationId}`;
@@ -259,7 +261,7 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                                         {notifications.map((item) => (
                                             <Link
                                                 key={item.id}
-                                                href={notificationHref(item.applicationId)}
+                                                href={notificationHref(item)}
                                                 onClick={() => setIsNotificationsOpen(false)}
                                                 className={`block px-4 py-3 border-b border-gray-100 hover:bg-[#F6F8FB] transition-colors ${item.isRead ? 'bg-white' : 'bg-amber-50/40'}`}
                                             >

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { FileUpload } from '@/components/portal/FileUpload';
+import { Card } from '@/components/portal/Card';
 import { Button } from '@/components/portal/Button';
 import { AlertCircle, ChevronDown, ChevronUp, File as FileIcon, ChevronRight, Briefcase, Users, RefreshCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -32,6 +33,7 @@ export default function AgentUploadDocumentsPage({ params }: { params: { id: str
     const router = useRouter();
     const applicantId = params.id;
     const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     const [isSummaryOpen, setIsSummaryOpen] = useState(false);
 
     const [visaConfig, setVisaConfig] = useState<VisaConfig | null>(null);
@@ -41,34 +43,40 @@ export default function AgentUploadDocumentsPage({ params }: { params: { id: str
     const [applicationDetail, setApplicationDetail] = useState<ApplicationDetailLite | null>(null);
 
     useEffect(() => {
+        let active = true;
+        setIsLoading(true);
+        setLoadError(false);
         async function loadData() {
             // 1. Get Visa Config (Resilient now via service fix)
             const config = await visaConfigService.getById(applicantId);
-            if (!config) {
-                router.push('/portal/agent/applicants');
-                return;
-            }
+            if (!config) throw new Error("Application configuration unavailable.");
+            if (!active) return;
             setVisaConfig(config);
 
             // 2. Load data from real API
             const form = await applicationService.getApplication(applicantId);
             const gateway = await applicationService.getGatewayState(applicantId);
 
+            if (!active) return;
             if (form) setFormState(form);
             if (gateway) setGatewayState(gateway);
 
             const docs = await documentService.getDocuments(applicantId);
+            if (!active) return;
             if (docs) setDocsState(docs);
 
             const detailRes = await fetch(`/api/applications/${encodeURIComponent(applicantId)}`);
             const detail = await detailRes.json().catch(() => null);
-            if (detailRes.ok) setApplicationDetail(detail);
-
-            setIsLoading(false);
+            if (active && detailRes.ok) setApplicationDetail(detail);
         }
 
-        loadData();
-    }, [router, applicantId]);
+        void loadData().catch(() => {
+            if (active) setLoadError(true);
+        }).finally(() => {
+            if (active) setIsLoading(false);
+        });
+        return () => { active = false; };
+    }, [applicantId]);
 
     const [uploadingIds, setUploadingIds] = useState<Set<string>>(new Set());
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -119,6 +127,14 @@ export default function AgentUploadDocumentsPage({ params }: { params: { id: str
             return next;
         });
     };
+
+    if (loadError) return (
+        <Card className="space-y-3">
+            <h1 className="text-lg font-semibold">Document upload unavailable</h1>
+            <p role="alert" className="text-sm text-gray-600">This application could not be opened. Check that you signed in with the account that received the reminder, or try again.</p>
+            <Link href="/portal/agent/upload-documents" className="text-sm font-semibold underline">View your document uploads</Link>
+        </Card>
+    );
 
     if (isLoading || !visaConfig) return <div className="min-h-screen flex items-center justify-center font-medium text-gray-400">Loading Client Data...</div>;
 

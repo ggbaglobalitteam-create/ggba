@@ -1,6 +1,7 @@
 import { sendEmail } from "@/lib/email/smtp";
 import { wrapInGgbaEmailLayout } from "@/lib/email/templateEngine";
 import { formatApplicationRef } from "@/lib/displayId";
+import { agentDocumentUploadPath } from "@/lib/reminders/links";
 import {
   missingAgentDocuments,
   missingAgentProfileFields,
@@ -12,7 +13,7 @@ function appName() {
 }
 
 function portalUrl(path: string): string {
-  const base = (process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "https://www.ggbaglobal.com").replace(/\/+$/, "");
+  const base = (process.env.NEXTAUTH_URL || process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "https://www.ggbaglobal.com").replace(/\/+$/, "");
   return `${base}${path}`;
 }
 
@@ -31,13 +32,17 @@ async function deliver(params: {
   body: string;
   actionText: string;
   actionUrl: string;
+  links?: { label: string; url: string }[];
 }) {
   const html = wrapInGgbaEmailLayout(params.body, {
     subject: params.subject,
     actionText: params.actionText,
     actionUrl: params.actionUrl,
+    plainText: true,
+    links: params.links,
   });
-  const text = `${params.body}\n\n${params.actionText}: ${params.actionUrl}\n\n${signature()}`;
+  const caseLinks = params.links?.map(({ label, url }) => `${label}: ${url}`).join("\n");
+  const text = [params.body, caseLinks, `${params.actionText}: ${params.actionUrl}`].filter(Boolean).join("\n\n");
   await sendEmail({ to: params.to, subject: params.subject, html, text });
 }
 
@@ -163,9 +168,11 @@ ${signature()}`;
       params.totalCount === 1 ? "" : "s"
     } waiting on you`,
     body,
-    actionText: "Review pending cases",
-    actionUrl: portalUrl(params.totalCount === 1 && params.applications[0]
-      ? `/portal/agent/upload-documents/${encodeURIComponent(params.applications[0].id)}`
-      : "/portal/agent/upload-documents"),
+    actionText: params.totalCount === 1 ? "Upload documents" : "View all document uploads",
+    actionUrl: portalUrl(agentDocumentUploadPath(params.totalCount === 1 ? params.applications[0]?.id : undefined)),
+    links: params.totalCount > 1 ? params.applications.map((app) => ({
+      label: `Upload documents for ${formatApplicationRef(app.id)}`,
+      url: portalUrl(agentDocumentUploadPath(app.id)),
+    })) : undefined,
   });
 }

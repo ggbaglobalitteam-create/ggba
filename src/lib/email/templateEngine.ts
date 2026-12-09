@@ -198,10 +198,12 @@ export function wrapInGgbaEmailLayout(
     subject: string;
     actionText?: string;
     actionUrl?: string;
+    plainText?: boolean;
+    links?: { label: string; url: string }[];
   }
 ): string {
   // If the body already contains HTML tags, use it; otherwise convert paragraphs and newlines
-  const isHtml = /<\/?[a-z][\s\S]*>/i.test(rawBody);
+  const isHtml = !options.plainText && /<\/?[a-z][\s\S]*>/i.test(rawBody);
 
   let formattedBody = rawBody;
   if (!isHtml) {
@@ -214,11 +216,17 @@ export function wrapInGgbaEmailLayout(
       .join("");
   }
 
+  const links = options.links?.length
+    ? `<ul style="margin: 0 0 16px 0; padding-left: 24px;">${options.links.map(({ label, url }) =>
+        `<li style="margin-bottom: 8px;"><a href="${escapeHtml(url)}" style="color: #0F1B2D;">${escapeHtml(label)}</a></li>`
+      ).join("")}</ul>`
+    : "";
+
   const ctaButton =
     options.actionText && options.actionUrl
       ? `
       <div style="text-align: center; margin: 32px 0 24px 0;">
-        <a href="${options.actionUrl}" style="background-color: #0F1B2D; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; padding: 14px 34px; border-radius: 8px; display: inline-block; border: 1px solid #C6A96A; box-shadow: 0 3px 10px rgba(15, 27, 45, 0.25);">
+        <a href="${escapeHtml(options.actionUrl)}" style="background-color: #0F1B2D; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; padding: 14px 34px; border-radius: 8px; display: inline-block; border: 1px solid #C6A96A; box-shadow: 0 3px 10px rgba(15, 27, 45, 0.25);">
           ${escapeHtml(options.actionText)} →
         </a>
       </div>
@@ -265,6 +273,7 @@ export function wrapInGgbaEmailLayout(
 
               <div style="color: #374151; font-size: 15px; line-height: 1.6;">
                 ${formattedBody}
+                ${links}
               </div>
 
               ${ctaButton}
