@@ -1,4 +1,5 @@
 import type { AnalyticsEventName } from "@/lib/analytics/events";
+import type { AgentBlocker } from "@/lib/analytics/agentFunnelEvents";
 
 const VISITOR_KEY = "ggba_vid";
 const SESSION_KEY = "ggba_analytics_session";
@@ -118,4 +119,12 @@ export function track(
     body: payload,
     keepalive: true,
   }).catch(() => undefined);
+}
+
+
+export function trackAgentBlocker(applicationId: string | undefined, reason: AgentBlocker, step?: number) {
+  if (!applicationId) return;
+  track("agent_application_activity", {
+    kind: "blocked", applicationId, reason, ...(step === undefined ? {} : { step }),
+  });
 }

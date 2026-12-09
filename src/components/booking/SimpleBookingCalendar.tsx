@@ -60,6 +60,7 @@ type SimpleBookingCalendarProps = {
   slots?: AppointmentSlotConfig[];
   instructions?: string;
   onBookingComplete?: () => void;
+  onBookingError?: () => void;
   continueLabel?: string;
 };
 
@@ -109,6 +110,7 @@ export default function SimpleBookingCalendar({
   slots,
   instructions,
   onBookingComplete,
+  onBookingError,
   continueLabel = 'Continue to Status',
 }: SimpleBookingCalendarProps) {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -247,6 +249,7 @@ export default function SimpleBookingCalendar({
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
+        onBookingError?.();
         setErrorText(typeof payload?.error === 'string' ? payload.error : 'Failed to book appointment');
         return;
       }
@@ -285,6 +288,9 @@ export default function SimpleBookingCalendar({
       setLastBooking(booked);
       setShowBookingForm(false);
       setShowConfirmation(true);
+    } catch {
+      onBookingError?.();
+      setErrorText("Could not book the appointment. Try again.");
     } finally {
       setIsSubmitting(false);
     }

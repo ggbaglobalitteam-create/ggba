@@ -10,6 +10,7 @@ import { applicationService } from "@/lib/services/applicationService";
 import { getPostAppointmentRoute, resolveFlow, toAgentRoute } from "@/lib/applicationFlow";
 import { VisaConfig } from "@/types/visa";
 import TutorialPlacement from "@/components/tutorials/TutorialPlacement";
+import { trackAgentBlocker } from "@/lib/analytics/track";
 
 type AgentApplicationItem = {
   id: string;
@@ -140,6 +141,7 @@ export default function AgentBookingPage() {
         slots={visaConfig?.appointment?.slots || []}
         instructions={visaConfig?.appointment?.instructions}
         onBookingComplete={() => router.push(nextRoute)}
+        onBookingError={() => trackAgentBlocker(selectedApplicationId, "APPOINTMENT")}
         continueLabel={nextRoute.includes("/payment") ? "Continue to Payment" : "Continue"}
       />
     </div>

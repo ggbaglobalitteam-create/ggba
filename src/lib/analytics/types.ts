@@ -94,7 +94,10 @@ export type AgentStep = {
   index: number;
   label: string;
   reached: number;
+  advanced: number;
+  inProgress: number;
   stalled: number;
+  closed: number;
 };
 
 export type AgentCohort = {
@@ -102,16 +105,20 @@ export type AgentCohort = {
   name: string;
   started: number;
   submitted: number;
-  incomplete: number;
+  completed: number;
+  knownConfiguration: boolean;
   completionRate: number | null;
   steps: AgentStep[];
 };
 
 export type AgentProgress = {
-  abandonmentDays: number | null;
+  abandonmentDays: number;
   totalStarted: number;
   totalSubmitted: number;
-  totalIncomplete: number;
+  totalCompleted: number;
+  gateway: { opened: number; converted: number; stalled: number; inProgress: number };
+  blockers: { label: string; count: number }[];
+  cancellations: { label: string; count: number }[];
   truncated: boolean;
   cohorts: AgentCohort[];
 };

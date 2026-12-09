@@ -1,5 +1,7 @@
 "use client";
 
+import { trackAgentBlocker } from "@/lib/analytics/track";
+
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, CreditCard } from "lucide-react";
@@ -186,6 +188,7 @@ export default function AgentPaymentPage() {
       }
       router.push(toAgentRoute(getPostPaymentRoute(config), selectedApplicationId));
     } catch (error) {
+      trackAgentBlocker(selectedApplicationId, "PAYMENT");
       setPaymentError(error instanceof Error ? error.message : "Could not record the payment.");
     } finally {
       setIsSubmitting(false);

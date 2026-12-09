@@ -855,68 +855,104 @@ function SourceList({ rows }: { rows: SourceRow[] }) {
 /* ------------------------------------------------------------------ */
 
 function AgentProgressCard({ progress }: { progress: AgentProgress }) {
-  if (!progress.totalStarted) {
-    return (
-      <EmptyState
-        title="No agent applications yet"
-        detail="Agent-led application progress appears once agents start applications in this period."
-      />
-    );
-  }
+  const worstStep = progress.cohorts.flatMap((cohort) =>
+    cohort.steps.map((step) => ({ ...step, flow: cohort.name })),
+  ).sort((a, b) => b.stalled - a.stalled)[0];
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-lg bg-[#F6F8FB] px-2 py-2">
-          <p className="text-lg font-black text-gray-900">{formatInt(progress.totalStarted)}</p>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Started</p>
+    <div className="space-y-4">
+      {progress.gateway.opened > 0 && (
+        <div className="rounded-lg bg-[#F6F8FB] p-3">
+          <h3 className="text-sm font-semibold text-gray-900">Visa selection</h3>
+          <p className="mt-1 text-sm text-gray-700">
+            {formatInt(progress.gateway.opened)} opened · {formatInt(progress.gateway.converted)} started a draft ·{" "}
+            {formatInt(progress.gateway.inProgress)} recent · {formatInt(progress.gateway.stalled)} stalled
+          </p>
         </div>
-        <div className="rounded-lg bg-[#F6F8FB] px-2 py-2">
-          <p className="text-lg font-black text-gray-900">{formatInt(progress.totalSubmitted)}</p>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Submitted</p>
-        </div>
-        <div className="rounded-lg bg-[#F6F8FB] px-2 py-2">
-          <p className="text-lg font-black text-gray-900">{formatInt(progress.totalIncomplete)}</p>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Incomplete</p>
-        </div>
-      </div>
-
-      <div className="space-y-2.5">
-        {progress.cohorts.slice(0, 6).map((cohort) => (
-          <div key={cohort.key}>
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="truncate font-medium text-gray-800">{cohort.name}</span>
-              <span className="shrink-0 text-xs text-gray-500">
-                {formatInt(cohort.submitted)}/{formatInt(cohort.started)} ·{" "}
-                {formatPercent(cohort.completionRate, 0)}
-              </span>
-            </div>
-            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
-              <div
-                className="h-full rounded-full bg-[#2E8B57]"
-                style={{ width: `${Math.min(100, (cohort.completionRate ?? 0) * 100)}%` }}
-              />
-            </div>
-            {cohort.steps.length ? (
-              <p className="mt-1 truncate text-[11px] text-gray-400" title={cohort.steps.map((step) => step.label).join(" → ")}>
-                {cohort.steps.length} configured steps · latest reached:{" "}
-                <span className="font-medium text-gray-600">
-                  {cohort.steps
-                    .filter((step) => step.reached > 0)
-                    .slice(-1)
-                    .map((step) => step.label)[0] ?? "Not started"}
-                </span>
-              </p>
-            ) : null}
+      )}
+      {progress.totalStarted > 0 ? (
+        <>
+          <dl className="grid grid-cols-3 gap-2 text-center">
+            {[
+              { label: "Drafts started", count: progress.totalStarted },
+              { label: "Forms submitted", count: progress.totalSubmitted },
+              { label: "Tracked steps complete", count: progress.totalCompleted },
+            ].map(({ label, count }) => (
+              <div key={label} className="rounded-lg bg-[#F6F8FB] px-2 py-2">
+                <dt className="text-xs font-medium text-gray-600">{label}</dt>
+                <dd className="text-lg font-bold text-gray-900">{formatInt(count)}</dd>
+              </div>
+            ))}
+          </dl>
+          {worstStep && worstStep.stalled > 0 && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              Most stalled · <strong>{worstStep.flow} · {worstStep.label}</strong> · {formatInt(worstStep.stalled)} of {formatInt(worstStep.reached)} cases
+            </p>
+          )}
+          <div className="space-y-2">
+            {progress.cohorts.map((cohort, index) => (
+              <details key={cohort.key} open={index === 0} className="rounded-lg border border-gray-200">
+                <summary className="cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold text-gray-800">
+                  {cohort.name}<span className="ml-2 text-xs font-normal text-gray-600">
+                    {formatInt(cohort.completed)} of {formatInt(cohort.started)} complete · {formatPercent(cohort.completionRate, 0)}
+                  </span>
+                </summary>
+                <div className="overflow-x-auto px-3 pb-3">
+                  <table className="w-full min-w-[30rem] text-sm">
+                    <caption className="sr-only">{cohort.name} step-by-step progress</caption>
+                    <thead className="border-b border-gray-200 text-xs text-gray-600">
+                      <tr>
+                        <th scope="col" className="py-2 text-left">Step</th>
+                        <th scope="col" className="px-2 py-2 text-right">Reached</th>
+                        <th scope="col" className="px-2 py-2 text-right">Finished</th>
+                        <th scope="col" className="px-2 py-2 text-right">Recent</th>
+                        <th scope="col" className="px-2 py-2 text-right">Stalled</th>
+                        <th scope="col" className="px-2 py-2 text-right">Closed early</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {cohort.steps.map((step) => (
+                        <tr key={step.index} className={step.stalled ? "bg-amber-50/60" : ""}>
+                          <th scope="row" className="py-2 text-left text-xs font-medium text-gray-800">{step.label}</th>
+                          <td className="px-2 text-right tabular-nums">{formatInt(step.reached)}</td>
+                          <td className="px-2 text-right tabular-nums">{formatInt(step.advanced)}</td>
+                          <td className="px-2 text-right tabular-nums">{formatInt(step.inProgress)}</td>
+                          <td className="px-2 text-right font-semibold tabular-nums text-amber-900">{formatInt(step.stalled)}</td>
+                          <td className="px-2 text-right tabular-nums">{formatInt(step.closed)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!cohort.knownConfiguration && <p className="mt-2 text-xs text-gray-600">This application type has no current configuration. Coverage ends at form submission.</p>}
+                </div>
+              </details>
+            ))}
           </div>
-        ))}
-      </div>
-
-      <p className="text-[11px] leading-relaxed text-gray-400">
-        {progress.abandonmentDays
-          ? `Incomplete cases are flagged as abandoned after ${progress.abandonmentDays} days without activity.`
-          : "Abandonment flagging is not configured (ANALYTICS_ABANDONMENT_DAYS), so stalled cases are reported without an age threshold."}
-        {progress.truncated ? " Only the 10,000 most recent agent applications are included." : ""}
+        </>
+      ) : (
+        <EmptyState title="No agent drafts in this period" detail="Form and post-submission stages appear once an agent starts a draft." />
+      )}
+      {[
+        { title: "Reported blockers", rows: progress.blockers },
+        { title: "Drafts cancelled by agents in this period", rows: progress.cancellations },
+      ].filter(({ rows }) => rows.length > 0).map(({ title, rows }) => (
+        <div key={title} className="rounded-lg border border-gray-200 p-3">
+          <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+          <ul className="mt-1 divide-y divide-gray-100 text-xs text-gray-700">
+            {rows.map(({ label, count }) => (
+              <li key={label} className="flex flex-wrap justify-between gap-2 py-2">
+                <span>{label}</span><span>{formatInt(count)} {count === 1 ? "application" : "applications"}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p className="text-xs leading-relaxed text-gray-600">
+        Stalled means the last unfinished step has had no recorded activity for {progress.abandonmentDays} {progress.abandonmentDays === 1 ? "day" : "days"}.
+        Reached includes cases ready for the next required stage. Payment counts when the agent records it.
+        Drafts are grouped by start date and current visa flow. Gateway, cancellation and blocker events are retained for 90 days.
+        The traffic and visitor-country filters apply to traffic reports.
+        {progress.truncated ? " This report is capped at 10,000 recent drafts and 20,000 activity events." : ""}
       </p>
     </div>
   );
@@ -1139,7 +1175,10 @@ export default function AdminAnalyticsPage() {
     (data.summary.pageViews > 0 ||
       data.summary.registrations > 0 ||
       data.summary.applicationsSubmitted > 0 ||
-      data.recentVisits.length > 0);
+      data.recentVisits.length > 0 ||
+      data.agentProgress.totalStarted > 0 ||
+      data.agentProgress.gateway.opened > 0 ||
+      data.agentProgress.cancellations.length > 0);
 
   return (
     <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -1385,8 +1424,8 @@ export default function AdminAnalyticsPage() {
           {/* Agent + insights */}
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <SectionCard
-              title="Agent application progress"
-              subtitle="Submission progress by application type"
+              title="Agent application funnel"
+              subtitle="Drop-off by visa flow and required step"
               icon={<TrendingUp className="h-4 w-4" />}
               className="lg:col-span-2"
             >

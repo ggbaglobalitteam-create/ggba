@@ -16,6 +16,9 @@ import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationS
 import { awardCleanFileXp, couponDiscount, reserveCoupon } from "@/lib/gamification/partnerWallet";
 import { isPartnerApplication } from "@/lib/gamification/tiers";
 
+import { applicationProgress } from "@/lib/analytics/agentFunnel";
+import { agentCancellationEvent } from "@/lib/analytics/agentFunnelEvents";
+
 const SUBMITTED_AT_KEY = "__submittedAt";
 
 const patchSchema = z.object({
@@ -341,6 +344,26 @@ export async function DELETE(_req: Request, ctx: { params: { id: string } }) {
     }
   }
 
-  await prisma.application.delete({ where: { id: existing.id } });
+  if (role === "AGENT") {
+    const cancelled = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Application" WHERE id = ${id} FOR UPDATE`;
+      const current = await tx.application.findUnique({
+        where: { id, agentId: existing.agentId },
+        select: { formData: true, visaConfigKey: true },
+      });
+      if (!current || isSubmitted(current.formData)) return false;
+      await tx.application.delete({ where: { id } });
+      await tx.analyticsEvent.create({
+        data: {
+          name: agentCancellationEvent, userId, sessionId: id,
+          properties: { visaConfigKey: current.visaConfigKey, step: applicationProgress(current.formData).step },
+        },
+      });
+      return true;
+    });
+    if (!cancelled) return jsonError(409, "The application is no longer an editable draft.", "FORM_LOCKED");
+  } else {
+    await prisma.application.delete({ where: { id: existing.id } });
+  }
   return NextResponse.json({ success: true });
 }

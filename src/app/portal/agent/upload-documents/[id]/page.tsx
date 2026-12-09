@@ -11,6 +11,7 @@ import { visaConfigService } from '@/lib/services/visaConfigService';
 import { applicationService } from '@/lib/services/applicationService';
 import { documentService } from '@/lib/services/documentService';
 import { getPostDocumentsRoute, toAgentRoute } from '@/lib/applicationFlow';
+import { trackAgentBlocker } from '@/lib/analytics/track';
 
 type ApplicationDetailLite = {
     agent?: {
@@ -75,12 +76,14 @@ export default function AgentUploadDocumentsPage({ params }: { params: { id: str
     const handleFileSelect = async (docId: string, file: File) => {
         // Validation
         if (file.size > 5 * 1024 * 1024) {
+            trackAgentBlocker(applicantId, "DOCUMENT_SIZE");
             setErrors(prev => ({ ...prev, [docId]: 'Max 5MB' }));
             return;
         }
 
         const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
         if (!allowedTypes.includes(file.type)) {
+            trackAgentBlocker(applicantId, "DOCUMENT_FORMAT");
             setErrors(prev => ({ ...prev, [docId]: 'Invalid type' }));
             return;
         }
@@ -96,6 +99,7 @@ export default function AgentUploadDocumentsPage({ params }: { params: { id: str
             }, applicantId);
             setDocsState(prev => ({ ...prev, [docId]: newDoc }));
         } catch (e) {
+            trackAgentBlocker(applicantId, "DOCUMENT_UPLOAD");
             console.error(e);
             setErrors(prev => ({ ...prev, [docId]: 'Upload failed' }));
         } finally {

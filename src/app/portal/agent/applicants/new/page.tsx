@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { Card } from '@/components/portal/Card';
 import { Button } from '@/components/portal/Button';
 import { StepProgress } from '@/components/portal/StepProgress';
@@ -18,6 +18,7 @@ import { visaConfigService } from '@/lib/services/visaConfigService';
 import { getFirstValidationError, validateStepData } from '@/lib/formValidation';
 import { getPostDocumentsRoute, resolveFlow, toAgentRoute } from '@/lib/applicationFlow';
 import { useSession } from 'next-auth/react';
+import { track, trackAgentBlocker } from '@/lib/analytics/track';
 
 const AGENT_ACTIVE_CREATION_KEY = 'ggba_agent_active_creation_id';
 
@@ -35,7 +36,16 @@ function NewApplicantContent() {
     const [canCreate, setCanCreate] = useState(false);
     const [agentApprovalStatus, setAgentApprovalStatus] = useState<AgentStatus | null>(null);
     const [isSubmitted, setIsSubmitted] = useState(false);
+    const [isAdvancing, setIsAdvancing] = useState(false);
     const requestedApplicationId = searchParams.get('applicationId');
+    const gatewayAttempt = useRef<string>();
+    const gatewayVisible = !isLoading && canCreate && (!gatewayState || !visaConfig);
+
+    useEffect(() => {
+        if (!gatewayVisible || gatewayAttempt.current || typeof globalThis.crypto?.randomUUID !== "function") return;
+        gatewayAttempt.current = crypto.randomUUID();
+        track('agent_application_activity', { kind: 'gateway_opened', attemptId: gatewayAttempt.current });
+    }, [gatewayVisible]);
 
     useEffect(() => {
         let disposed = false;
@@ -142,6 +152,10 @@ function NewApplicantContent() {
         try {
             const created = await applicationService.createApplication(newState, { rememberAsCurrent: false });
             const newId = created.id;
+            if (gatewayAttempt.current) {
+                track('agent_application_activity', { kind: 'draft_created', attemptId: gatewayAttempt.current });
+                gatewayAttempt.current = undefined;
+            }
             setApplicantId(newId);
             localStorage.setItem(AGENT_ACTIVE_CREATION_KEY, newId);
 
@@ -188,9 +202,10 @@ function NewApplicantContent() {
     };
 
     const handleNext = async () => {
-        if (!visaConfig || !applicantId || isSubmitted) return;
+        if (!visaConfig || !applicantId || isSubmitted || isAdvancing) return;
         const errors = validateStepData(currentStepConfig, formState.formData);
         if (Object.keys(errors).length > 0) {
+            trackAgentBlocker(applicantId, "FORM_VALIDATION", formState.currentStep);
             setFieldErrors(errors);
             const first = getFirstValidationError(errors);
             if (first) alert(first);
@@ -198,10 +213,17 @@ function NewApplicantContent() {
         }
         setFieldErrors({});
         const nextStepIndex = Math.min(visaConfig.steps.length - 1, formState.currentStep + 1);
-        const updatedState = { ...formState, currentStep: nextStepIndex };
-        setFormState(updatedState);
-        await applicationService.updateCurrentStep(nextStepIndex, applicantId);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setIsAdvancing(true);
+        try {
+            await applicationService.updateCurrentStep(nextStepIndex, applicantId);
+            setFormState((current) => ({ ...current, currentStep: nextStepIndex }));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (error) {
+            trackAgentBlocker(applicantId, "FORM_SAVE", formState.currentStep);
+            alert(error instanceof Error ? error.message : "Could not save this step. Try again.");
+        } finally {
+            setIsAdvancing(false);
+        }
     };
 
     const handlePrev = async () => {
@@ -234,6 +256,7 @@ function NewApplicantContent() {
             }
             router.push(toAgentRoute(getPostDocumentsRoute(visaConfig), applicantId));
         } catch (error) {
+            trackAgentBlocker(applicantId, 'SUBMISSION', formState.currentStep);
             console.error('Application submission failed', error);
             alert(error instanceof Error ? error.message : 'Failed to submit application. Please try again.');
         }
@@ -242,10 +265,14 @@ function NewApplicantContent() {
     const handleStartFresh = async () => {
         if (!applicantId || isSubmitted) return;
         if (!window.confirm('Cancel this application draft? This action cannot be undone.')) return;
-        await applicationService.cancelApplication(applicantId);
-        await applicationService.clearGatewayState(applicantId);
-        localStorage.removeItem(AGENT_ACTIVE_CREATION_KEY);
-        router.push('/portal/agent/applicants');
+        try {
+            await applicationService.cancelApplication(applicantId);
+            await applicationService.clearGatewayState(applicantId);
+            localStorage.removeItem(AGENT_ACTIVE_CREATION_KEY);
+            router.push('/portal/agent/applicants');
+        } catch (error) {
+            alert(error instanceof Error ? error.message : "Could not cancel this application. Try again.");
+        }
     };
 
     if (sessionStatus === 'loading' || !approvalChecked || isLoading) {
@@ -344,11 +371,11 @@ function NewApplicantContent() {
                         </div>
 
                         <div className="mt-12 flex justify-between pt-6 border-t border-gray-100">
-                            <Button variant="outline" onClick={handlePrev} disabled={isSubmitted || formState.currentStep === 0} className="px-6">
+                            <Button variant="outline" onClick={handlePrev} disabled={isSubmitted || isAdvancing || formState.currentStep === 0} className="px-6">
                                 Previous
                             </Button>
                             {formState.currentStep < visaConfig.steps.length - 1 ? (
-                                <Button disabled={isSubmitted} onClick={handleNext} className="px-8 shadow-md transition-all hover:-translate-y-0.5" >Next Step</Button>
+                                <Button disabled={isSubmitted || isAdvancing} onClick={handleNext} className="px-8 shadow-md transition-all hover:-translate-y-0.5" >Next Step</Button>
                             ) : (
                                 <Button disabled={isSubmitted} variant="primary" onClick={handleSubmit} className="px-8 shadow-md bg-emerald-600 hover:bg-emerald-700 border-emerald-600 transition-all hover:-translate-y-0.5">Finalize Application</Button>
                             )}

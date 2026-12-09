@@ -34,6 +34,7 @@ export const FUNNEL_STEP_LABELS: Record<FunnelStep, string> = {
 export const EXTRA_EVENTS = [
   "page_view",
   "form_step_completed",
+  "agent_application_activity",
   "chatbot_unanswered",
   "marketing_download",
   "whatsapp_support_click",

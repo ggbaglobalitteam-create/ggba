@@ -3,7 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, jsonError, requireSession } from "@/lib/api/routeUtils";
-import { summarizeAgentFunnel } from "@/lib/analytics/agentFunnel";
+import { summarizeAgentFunnel, type AgentFunnelConfig, type AgentFunnelStage } from "@/lib/analytics/agentFunnel";
+import { agentCancellationEvent, agentFunnelEvent, summarizeAgentActivity } from "@/lib/analytics/agentFunnelEvents";
+import { resolveFlow } from "@/lib/applicationFlow";
+import type { VisaConfig } from "@/types/visa";
 import { countryDisplayName, getCountryFlag } from "@/lib/analytics/geo";
 import {
   humanizeKey,
@@ -599,11 +602,14 @@ function buildInsights(input: {
     });
   }
 
-  if (input.agent.abandonmentDays === null && input.agent.totalIncomplete > 0) {
+  const worstAgentStep = input.agent.cohorts.flatMap((cohort) =>
+    cohort.steps.map((step) => ({ flow: cohort.name, ...step }))
+  ).sort((a, b) => b.stalled - a.stalled)[0];
+  if (worstAgentStep?.stalled) {
     insights.push({
-      tone: "info",
-      title: "Agent abandonment needs a reporting window",
-      detail: `${input.agent.totalIncomplete} agent applications are incomplete. Set ANALYTICS_ABANDONMENT_DAYS to flag cases that have been untouched for a business-approved number of days.`,
+      tone: "warning",
+      title: "Agent applications are stalled",
+      detail: `${worstAgentStep.stalled} applications in ${worstAgentStep.flow} are stalled at ${worstAgentStep.label}.`,
     });
   }
 
@@ -702,6 +708,7 @@ export async function GET(req: NextRequest) {
       currentCohort,
       previousCohort,
       agentApplications,
+      agentEvents,
       overrideRows,
       totalRecorded,
       localExcluded,
@@ -887,9 +894,24 @@ export async function GET(req: NextRequest) {
           agentId: { not: null },
           ...(range.start ? { createdAt: { gte: range.start, lt: range.end } } : {}),
         },
-        select: { visaConfigKey: true, formData: true, updatedAt: true },
+        select: {
+          id: true, visaConfigKey: true, formData: true, status: true, updatedAt: true,
+          documents: { select: { documentId: true, status: true, fileUrl: true, updatedAt: true } },
+          payments: { select: { status: true, createdAt: true } },
+          appointments: { select: { createdAt: true } },
+        },
         orderBy: { createdAt: "desc" },
         take: 10_001,
+      }),
+      prisma.analyticsEvent.findMany({
+        where: {
+          name: { in: [agentFunnelEvent, agentCancellationEvent] },
+          userId: { not: null },
+          ...(range.start ? { createdAt: { gte: range.start, lt: range.end } } : {}),
+        },
+        select: { name: true, userId: true, properties: true, createdAt: true },
+        orderBy: { createdAt: "desc" },
+        take: 20_001,
       }),
       prisma.visaConfigOverride.findMany({
         where: { status: "PUBLISHED" },
@@ -1030,41 +1052,53 @@ export async function GET(req: NextRequest) {
 
     const abandonmentDaysRaw = Number(process.env.ANALYTICS_ABANDONMENT_DAYS);
     const abandonmentDays =
-      Number.isSafeInteger(abandonmentDaysRaw) && abandonmentDaysRaw > 0 ? abandonmentDaysRaw : null;
-    const labels = Object.fromEntries(
-      Object.entries(VISA_CONFIGS).map(([key, config]) => [key, config.steps.map((step) => step.title)])
+      Number.isSafeInteger(abandonmentDaysRaw) && abandonmentDaysRaw > 0 && Number.isFinite(addDays(now, -abandonmentDaysRaw).getTime())
+        ? abandonmentDaysRaw : 7;
+    const stalestActivity = addDays(now, -abandonmentDays);
+    const funnelConfig = (config: VisaConfig): AgentFunnelConfig => {
+      const flow = resolveFlow(config);
+      const afterSubmission: AgentFunnelStage[] = [];
+      const requiredDocuments = config.documentsRequired.filter((doc) => doc.required).map((doc) => doc.id);
+      if (flow.requiresDocuments && requiredDocuments.length) afterSubmission.push("documents");
+      if (flow.requiresAppointment && !flow.requirePaymentBeforeAppointment) afterSubmission.push("appointment");
+      if (flow.requiresPayment) afterSubmission.push("payment");
+      if (flow.requiresAppointment && flow.requirePaymentBeforeAppointment) afterSubmission.push("appointment");
+      return {
+        formSteps: config.steps.map((step, index) => index === config.steps.length - 1
+          ? `${step.title} and submit` : step.title),
+        requiredDocuments,
+        afterSubmission,
+      };
+    };
+    const configuration = Object.fromEntries(
+      Object.entries(VISA_CONFIGS).map(([key, config]) => [key, funnelConfig(config)])
     );
     for (const override of overrideRows) {
-      labels[override.configKey] = normalizeVisaConfig(override.config).steps.map((step) => step.title);
+      configuration[override.configKey] = funnelConfig(normalizeVisaConfig(override.config));
     }
 
-    const agentSummary = summarizeAgentFunnel(
-      agentApplications.slice(0, 10_000).map((application) => ({
-        visaConfigKey: application.visaConfigKey,
-        formData: application.formData,
-        updatedAt: application.updatedAt,
-      })),
-      labels,
-      abandonmentDays ? new Date(now.getTime() - abandonmentDays * 86_400_000) : new Date(0)
+    const apps = agentApplications.slice(0, 10_000);
+    const { latestBlocker, ...activity } = summarizeAgentActivity(
+      agentEvents.slice(0, 20_000),
+      new Map(apps.map((app) => [app.id, app])),
+      configuration,
+      stalestActivity
     );
-    const agentCohorts = agentSummary
+    const agentCohorts = summarizeAgentFunnel(apps, configuration, stalestActivity, latestBlocker)
       .map((cohort) => ({
-        key: cohort.key,
+        ...cohort,
         name: humanizeKey(cohort.key),
-        started: cohort.started,
-        submitted: cohort.submitted,
-        incomplete: cohort.started - cohort.submitted,
-        completionRate: ratio(cohort.submitted, cohort.started),
-        steps: cohort.steps,
+        completionRate: ratio(cohort.completed, cohort.started),
       }))
       .sort((a, b) => b.started - a.started);
     const agentProgress: AgentProgress = {
       abandonmentDays,
-      totalStarted: agentCohorts.reduce((total, cohort) => total + cohort.started, 0),
+      totalStarted: apps.length,
       totalSubmitted: agentCohorts.reduce((total, cohort) => total + cohort.submitted, 0),
-      totalIncomplete: agentCohorts.reduce((total, cohort) => total + cohort.incomplete, 0),
-      truncated: agentApplications.length > 10_000,
+      totalCompleted: agentCohorts.reduce((total, cohort) => total + cohort.completed, 0),
+      truncated: agentApplications.length > 10_000 || agentEvents.length > 20_000,
       cohorts: agentCohorts,
+      ...activity,
     };
 
     const biggest = biggestDropOff(application);
