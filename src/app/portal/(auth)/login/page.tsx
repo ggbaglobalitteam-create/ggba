@@ -35,6 +35,7 @@ function LoginPageContent() {
     const lastShownError = useRef<string | null>(null);
     const authError = searchParams.get('error');
     const redirectTarget = getSafePortalRedirect(searchParams.get('from'));
+    const institutionLogin = redirectTarget === '/portal/institution';
 
     useEffect(() => {
         if (status !== 'authenticated') return;
@@ -86,7 +87,9 @@ function LoginPageContent() {
                     const redirectRole = String(preLogin.role || 'applicant').toLowerCase();
                     setIsOtpLoading(false);
                     alert('Your email is not verified yet. We sent a new OTP to your email.');
-                    router.push(`/portal/verify-otp?id=${encodeURIComponent(preLogin.email)}&role=${encodeURIComponent(redirectRole)}`);
+                    const query = new URLSearchParams({ id: preLogin.email, role: redirectRole });
+                    if (institutionLogin) query.set('from', redirectTarget);
+                    router.push(`/portal/verify-otp?${query}`);
                     return;
                 }
             } else {
@@ -138,8 +141,10 @@ function LoginPageContent() {
                     <span className="text-lg font-black text-[#0F1B2D] tracking-tighter leading-none uppercase">GGBA GLOBAL</span>
                 </div>
 
-                <h1 className="text-[32px] sm:text-[42px] font-bold text-[#1C2430] mb-3 tracking-tight leading-none">Welcome Back</h1>
-                <p className="text-[#6B7280] text-[15px] sm:text-base">Login to manage your applications.</p>
+                <h1 className="text-[32px] sm:text-[42px] font-bold text-[#1C2430] mb-3 tracking-tight leading-none">{institutionLogin ? "Institution sign-in" : "Welcome Back"}</h1>
+                <p className="text-[#6B7280] text-[15px] sm:text-base">
+                    {institutionLogin ? "Sign in with the account GGBA linked to your institution." : "Sign in to manage your applications."}
+                </p>
             </div>
             <form onSubmit={handleLogin} className="space-y-5">
                 <div className="space-y-4">
@@ -186,10 +191,14 @@ function LoginPageContent() {
                         {isOtpLoading ? 'SIGNING IN...' : 'SIGN IN'}
                     </button>
 
-                    <div className="flex items-center justify-center mt-2 px-1">
+                    <div className="flex flex-wrap items-center justify-center gap-3 mt-2 px-1">
+                        <Link href={institutionLogin ? "/portal/login" : "/portal/login?from=%2Fportal%2Finstitution"} className="text-sm text-[#0F1B2D] hover:text-[#1155cc] font-medium transition-colors">
+                            {institutionLogin ? "Back to general sign-in" : "Institution sign-in"}
+                        </Link>
+                        {!institutionLogin &&
                         <Link href={`/portal/register?role=${'applicant'}`} className="text-sm text-[#0F1B2D] hover:text-[#1155cc] font-medium transition-colors">
                             Don&apos;t have an account? Register
-                        </Link>
+                        </Link>}
                     </div>
                 </div>
             </form>

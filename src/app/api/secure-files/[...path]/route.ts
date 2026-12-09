@@ -1,5 +1,6 @@
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
 import { prisma } from "@/lib/prisma";
+import { assignmentFor } from "@/lib/institutionAssignments";
 import { readStoredDocument } from "@/lib/storage/supabaseS3";
 
 export async function GET(_request: Request, { params }: { params: { path: string[] } }) {
@@ -40,7 +41,7 @@ export async function GET(_request: Request, { params }: { params: { path: strin
     if (document) allowed = Boolean(await prisma.applicationAssignment.findFirst({
       where: {
         applicationId: id, revokedAt: null, documentIds: { has: document.id }, documentUrls: { has: url },
-        OR: [{ assigneeId: userId }, { organization: { members: { some: { userId } } } }],
+        ...assignmentFor(userId),
       },
       select: { id: true },
     }));

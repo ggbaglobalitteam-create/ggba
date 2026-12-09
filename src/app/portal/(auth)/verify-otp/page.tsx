@@ -74,6 +74,7 @@ function VerifyOtpContent() {
 
             const data = await res.json().catch(() => ({}));
 
+            const institutionLogin = searchParams.get('from') === '/portal/institution';
             if (data?.autoLoginToken) {
                 setSuccessMessage('Identity verified! Directing to your portal session...');
                 const signInRes = await signIn('credentials', {
@@ -84,7 +85,7 @@ function VerifyOtpContent() {
 
                 if (signInRes?.ok) {
                     const userRole = String(data.role || searchParams.get('role') || 'applicant').toLowerCase();
-                    const targetRoute =
+                    const targetRoute = institutionLogin ? '/portal/institution' :
                         userRole === 'admin'
                             ? '/portal/admin/dashboard'
                             : userRole === 'agent'
@@ -99,7 +100,9 @@ function VerifyOtpContent() {
 
             // Fallback if auto-login is not supported or token failed
             setIsLoading(false);
-            router.push(`/portal/login?verified=true`);
+            router.push(institutionLogin
+                ? '/portal/login?verified=true&from=%2Fportal%2Finstitution'
+                : '/portal/login?verified=true');
         } catch (err) {
             console.error(err);
             setIsLoading(false);

@@ -55,11 +55,12 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
     const notificationHref = useMemo(() => {
         return (applicationId?: string | null) => {
             if (!applicationId) return '#';
+            if (pathname?.startsWith('/portal/institution')) return '/portal/institution#applications';
             if (role === 'admin') return `/portal/admin/applications/${applicationId}`;
             if (role === 'agent') return `/portal/agent/applicants/${applicationId}`;
             return '/portal/applicant/status';
         };
-    }, [role]);
+    }, [role, pathname]);
 
     useEffect(() => {
         let active = true;

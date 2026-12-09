@@ -32,6 +32,12 @@ Set `GEMINI_API_KEY` in the server environment using a billing-enabled Gemini pr
 
 New private passport and ID uploads are queued automatically. The existing Netlify schedule runs the OCR worker every minute using `CRON_SECRET`. Staff can view the findings or request an assessment of an older upload in the application and agent document screens. The portal stores scan readability and expiry findings for manual verification.
 
+## Institution portal
+
+In **Admin → Organizations**, create an institution and add its staff by verified account email. Staff use **Institution sign-in** on the login screen to manage courses and review assigned student applications.
+
+In an admin application, use **Application Assignments** to choose the institution and select the private documents to share, including the submitted form PDF when needed. Institution staff can post progress, request information, or record an admission decision. Their updates appear on the assignment for GGBA staff.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -12,7 +12,12 @@ export default async function PartnersPage({ searchParams }: { searchParams: { c
   const countries = Array.from(new Set(items.map((item) => item.country)));
   const filtered = searchParams.country ? items.filter((item) => item.country === searchParams.country) : items;
   return <main className="mx-auto min-h-screen max-w-6xl px-6 pb-12 pt-32">
-    <h1 className="text-4xl font-bold">Institutions and trusted partners</h1>
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <h1 className="text-4xl font-bold">Institutions and trusted partners</h1>
+      <Link href="/portal/login?from=%2Fportal%2Finstitution" className="rounded-lg bg-[#0F1B2D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#16304f]">
+        Institution sign-in
+      </Link>
+    </header>
     <nav aria-label="Filter by country" className="my-6 flex flex-wrap gap-3">
       <Link href="/partners" className="underline">All countries</Link>
       {countries.map((country) => <Link key={country} href={`/partners?country=${encodeURIComponent(country)}`} className="underline">{country}</Link>)}

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
@@ -8,6 +7,11 @@ import { formatApplicationRef } from "@/lib/displayId";
 import { sendEmail } from "@/lib/email/smtp";
 import { wrapInGgbaEmailLayout } from "@/lib/email/templateEngine";
 import { sendApplicationAlertWhatsApp } from "@/lib/whatsapp/notifications";
+import {
+  assignmentFor, institutionAdmissionStatuses, institutionAssignmentFor, isStudentApplication,
+} from "@/lib/institutionAssignments";
+
+export const dynamic = "force-dynamic";
 
 const assignment = z
   .object({
@@ -30,14 +34,11 @@ const change = z.discriminatedUnion("action", [
   z.object({ action: z.literal("revoke"), id: z.string().min(1) }),
   z.object({
     action: z.literal("update"), id: z.string().min(1),
-    status: z.enum(["IN_PROGRESS", "COMPLETED", "REQUIRES_INFO"]),
+    status: z.enum(["IN_PROGRESS", "COMPLETED", "REQUIRES_INFO", ...institutionAdmissionStatuses]),
+    institution: z.boolean().default(false),
     note: z.string().trim().max(2000).optional(),
   }),
 ]);
-
-function assignedTo(userId: string): Prisma.ApplicationAssignmentWhereInput {
-  return { OR: [{ assigneeId: userId }, { organization: { members: { some: { userId } } } }] };
-}
 
 export async function GET(request: Request) {
   const session = await requireSession();
@@ -46,13 +47,17 @@ export async function GET(request: Request) {
   const admin = getSessionRole(session) === "ADMIN";
   const url = new URL(request.url);
   const applicationId = url.searchParams.get("applicationId");
-  const includeAssignees = admin && url.searchParams.get("includeAssignees") === "1";
+  const institution = url.searchParams.get("institution") === "1";
+  const includeAssignees = admin && !institution && url.searchParams.get("includeAssignees") === "1";
 
   const [items, assignableUsers] = await Promise.all([
     prisma.applicationAssignment.findMany({
       where: {
         ...(applicationId ? { applicationId } : {}),
-        ...(admin && applicationId ? {} : { revokedAt: null, ...assignedTo(userId) }),
+        ...(admin && applicationId && !institution ? {} : {
+          revokedAt: null,
+          ...(institution ? institutionAssignmentFor(userId) : assignmentFor(userId)),
+        }),
       },
       include: {
         organization: { select: { name: true } },
@@ -141,6 +146,10 @@ export async function POST(request: Request) {
     return jsonError(404, "One or more selected applications were not found.");
   }
 
+  if (organizationId && applications.some((app) => !isStudentApplication(app.purpose))) {
+    return jsonError(400, "Only student applications can be assigned to an institution.");
+  }
+
   const singleApp = applications.length === 1 ? applications[0] : null;
   if (
     singleApp &&
@@ -226,7 +235,8 @@ export async function POST(request: Request) {
   });
 
   // Best-effort Email & WhatsApp alerts to assigned user(s)
-  const assignmentsUrl = `${getPortalBaseUrl()}/portal/assignments`;
+  const portalPath = destination ? "/portal/institution#applications" : "/portal/assignments";
+  const assignmentsUrl = `${getPortalBaseUrl()}${portalPath}`;
   const appSummaryList = applications
     .slice(0, 5)
     .map((app) => `• ${formatApplicationRef(app.id)} — ${app.destinationCountry} (${app.purpose})`)
@@ -278,7 +288,7 @@ export async function POST(request: Request) {
             applications.length === 1
               ? `Assigned for action: ${instruction}`
               : `${applications.length} applications assigned: ${instruction}`,
-          portalPath: "/portal/assignments",
+          portalPath,
         }).catch((err) => console.error("[assignments] WhatsApp alert failed", err));
       }
     })
@@ -306,9 +316,12 @@ export async function PATCH(request: Request) {
     });
     return NextResponse.json({ ok: true });
   }
+  const institution = data.institution || data.status === "ADMISSION_OFFERED" || data.status === "ADMISSION_DECLINED";
   const saved = await prisma.$transaction(async (tx) => {
+    // Serialize updates with revocation so a revoked case cannot receive a later update.
+    await tx.$queryRaw`SELECT id FROM "ApplicationAssignment" WHERE id = ${data.id} FOR NO KEY UPDATE`;
     const existing = await tx.applicationAssignment.findFirst({
-      where: { id: data.id, revokedAt: null, ...assignedTo(userId) },
+      where: { id: data.id, revokedAt: null, ...(institution ? institutionAssignmentFor(userId) : assignmentFor(userId)) },
       select: { id: true, applicationId: true, assignedById: true },
     });
     if (!existing) return null;

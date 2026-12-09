@@ -148,7 +148,7 @@ export function AssignmentComposer({
             className="form-control form-select mt-1 font-normal normal-case"
           >
             <option value="user">Specific User (Agent / Staff / User)</option>
-            <option value="organization">Partner Institution</option>
+            <option value="organization">Institution (student applications)</option>
           </select>
         </label>
 
@@ -234,6 +234,9 @@ export function AssignmentComposer({
           <legend className="px-1 text-xs font-semibold text-gray-700">
             Share Private Documents (optional)
           </legend>
+          {destination === "organization" && (
+            <p className="mb-2 text-xs text-gray-600">Select the submitted application form PDF if the institution needs the full form.</p>
+          )}
           <div className="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {privateDocs.map((doc) => (
               <label key={doc.id} className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
@@ -276,9 +279,11 @@ export function AssignmentComposer({
 export default function CaseAssignments({
   applicationId,
   documents = [],
+  institution = false,
 }: {
   applicationId?: string;
   documents?: AssignmentDocument[];
+  institution?: boolean;
 }) {
   const [items, setItems] = useState<Assignment[]>();
   const [composerOpen, setComposerOpen] = useState(false);
@@ -286,7 +291,7 @@ export default function CaseAssignments({
   const [busy, setBusy] = useState(false);
   const endpoint = applicationId
     ? `/api/assignments?applicationId=${encodeURIComponent(applicationId)}`
-    : "/api/assignments";
+    : institution ? "/api/assignments?institution=1" : "/api/assignments";
 
   const loadAssignments = useCallback(async () => {
     try {
@@ -322,12 +327,14 @@ export default function CaseAssignments({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-[#0F1B2D]">
-            {applicationId ? "Application Assignments" : "Assigned Work & Action Updates"}
+            {applicationId ? "Application Assignments" : institution ? "Assigned student applications" : "Assigned Work & Action Updates"}
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
             {applicationId
               ? "Assign this application to a verified user or partner institution and track their status updates."
-              : "Review applications assigned to you for action, inspect shared documents, and post status updates."}
+              : institution
+                ? "Review student cases and the documents GGBA shared with your institution. Post progress or an admission decision for GGBA to review."
+                : "Review applications assigned to you for action, inspect shared documents, and post status updates."}
           </p>
         </div>
 
@@ -377,7 +384,7 @@ export default function CaseAssignments({
 
       {items?.length === 0 && (
         <p className="text-sm text-gray-500">
-          {applicationId ? "No active or past assignments for this application yet." : "No active applications assigned to you."}
+          {applicationId ? "No active or past assignments for this application yet." : institution ? "GGBA has not assigned any student applications to your institution yet." : "No active applications assigned to you."}
         </p>
       )}
 
@@ -403,12 +410,13 @@ export default function CaseAssignments({
                       {applicantName ? `${applicantName} · ` : ""}
                       {item.application.destinationCountry} · {item.application.purpose}
                     </span>
-                    <StatusBadge status={item.revokedAt ? "REVOKED" : latestStatus} />
+                    <StatusBadge status={(item.revokedAt ? "REVOKED" : latestStatus).replaceAll("_", " ")} />
                   </div>
                   <p className="text-xs text-gray-500 flex items-center gap-1.5">
                     {item.organization ? <Building2 className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
                     <span>{assigneeLabel}</span>
                     <span>· Assigned {new Date(item.createdAt).toLocaleString()}</span>
+                    {institution && <span>· GGBA status {item.application.status.replaceAll("_", " ").toLowerCase()}</span>}
                   </p>
                 </div>
 
@@ -432,6 +440,7 @@ export default function CaseAssignments({
                 {item.instruction}
               </div>
 
+              {institution && item.application.documents.length === 0 && <p className="text-xs text-gray-600">GGBA has not shared any documents for this application.</p>}
               {item.application.documents.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {item.application.documents.map(
@@ -483,6 +492,7 @@ export default function CaseAssignments({
                         id: item.id,
                         status: fields.get("status"),
                         note: fields.get("note"),
+                        institution,
                       })
                     ) {
                       form.reset();
@@ -496,6 +506,10 @@ export default function CaseAssignments({
                         <option value="IN_PROGRESS">In progress</option>
                         <option value="REQUIRES_INFO">Requires information</option>
                         <option value="COMPLETED">Completed</option>
+                        {institution && <>
+                          <option value="ADMISSION_OFFERED">Admission offered</option>
+                          <option value="ADMISSION_DECLINED">Admission declined</option>
+                        </>}
                       </select>
                     </label>
                     <label className="block sm:col-span-2 text-xs font-semibold text-gray-600">

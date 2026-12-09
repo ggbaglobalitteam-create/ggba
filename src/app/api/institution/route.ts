@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
 
+export const dynamic = "force-dynamic";
+
 const course = z.object({
   id: z.string().optional(),
   organizationId: z.string().min(1),
@@ -33,7 +35,15 @@ export async function POST(request: Request) {
     const updated = await prisma.institutionCourse.updateMany({ where: { id, organization }, data });
     return updated.count ? NextResponse.json({ ok: true }) : jsonError(404, "Course not found.");
   }
-  const member = await prisma.organization.findFirst({ where: organization, select: { id: true } });
-  if (!member) return jsonError(404, "Institution not found.");
-  return NextResponse.json(await prisma.institutionCourse.create({ data: { ...data, organizationId } }), { status: 201 });
+  const created = await prisma.$transaction(async (tx) => {
+    const membership = await tx.$queryRaw<{ userId: string }[]>`
+      SELECT "userId" FROM "OrganizationMember"
+      WHERE "organizationId" = ${organizationId} AND "userId" = ${userId}
+      FOR KEY SHARE
+    `;
+    if (!membership.length) return null;
+    const member = await tx.organization.findFirst({ where: organization, select: { id: true } });
+    return member ? tx.institutionCourse.create({ data: { ...data, organizationId } }) : null;
+  });
+  return created ? NextResponse.json(created, { status: 201 }) : jsonError(404, "Institution not found.");
 }

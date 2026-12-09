@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/portal/Button";
 
 type Organization = {
@@ -42,6 +43,7 @@ export default function OrganizationsPage() {
 
   return <main className="space-y-5">
     <h1 className="text-2xl font-bold">Institutions and trusted partners</h1>
+    <p className="text-sm text-gray-600">Add staff by verified account email. Staff use the <Link className="underline" href="/portal/login?from=%2Fportal%2Finstitution">institution sign-in</Link> to manage courses and assigned student applications.</p>
     {error && <p role="alert" className="text-red-700">{error}</p>}
     <form key={editing?.id || "create"} onSubmit={save} className="grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-2">
       <h2 className="font-semibold md:col-span-2">{editing ? "Edit organization" : "Add organization"}</h2>
