@@ -11,4 +11,4 @@
   schedule = "* * * * *"
 
 [functions."document-assessment"]
-  schedule = "*/5 * * * *"
+  schedule = "* * * * *"

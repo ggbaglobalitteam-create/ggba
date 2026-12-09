@@ -302,7 +302,7 @@ export function AgentProfileModal({
 
                     <div className="flex items-center gap-2 sm:self-center pl-12 sm:pl-0">
                       <StatusBadge status={doc.status || "UPLOADED"} />
-                      {doc.type === "IDENTITY_DOCUMENT" && doc.fileUrl?.startsWith("/api/secure-files/") && <DocumentAssessment scope="AGENT" id={doc.id} />}
+                      {doc.type === "IDENTITY_DOCUMENT" && doc.fileUrl?.startsWith("/api/secure-files/") && <DocumentAssessment scope="AGENT" id={doc.id} fileUrl={doc.fileUrl} />}
                       {doc.fileUrl && (
                         <>
                           <a

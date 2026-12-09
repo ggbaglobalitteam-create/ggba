@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionRole, getSessionUserId, jsonError, requireSession } from "@/lib/api/routeUtils";
 import { uploadToSupabaseS3 } from "@/lib/storage/supabaseS3";
 import { notifyAdminOnEvent } from "@/lib/services/adminNotificationService";
+import { queueDocumentAssessment } from "@/lib/ocr/queue";
 
 const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/jpg"]);
 
@@ -82,7 +83,7 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
   }
 
   const safeFileName = file.name.replace(/[^\w.\-]+/g, "_");
-  const objectPath = `agents/${agent.id}/verification/${parsed.data.type}/${Date.now()}_${safeFileName}`;
+  const objectPath = `agents/${agent.id}/verification/${parsed.data.type}/${crypto.randomUUID()}_${safeFileName}`;
 
   let publicUrl: string | null = null;
   try {
@@ -97,22 +98,28 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
 
   if (!publicUrl) return jsonError(500, "Upload URL generation failed", "STORAGE_UPLOAD_FAILED");
 
-  const doc = await prisma.agentDocument.upsert({
-    where: { agentId_type: { agentId: agent.id, type: parsed.data.type } },
-    create: {
-      agentId: agent.id,
-      type: parsed.data.type,
-      label: parsed.data.label,
-      fileName: file.name,
-      fileUrl: publicUrl,
-      status: "UPLOADED",
-    },
-    update: {
-      label: parsed.data.label,
-      fileName: file.name,
-      fileUrl: publicUrl,
-      status: "UPLOADED",
-    },
+  const doc = await prisma.$transaction(async (tx) => {
+    const updated = await tx.agentDocument.upsert({
+      where: { agentId_type: { agentId: agent.id, type: parsed.data.type } },
+      create: {
+        agentId: agent.id,
+        type: parsed.data.type,
+        label: parsed.data.label,
+        fileName: file.name,
+        fileUrl: publicUrl,
+        status: "UPLOADED",
+      },
+      update: {
+        label: parsed.data.label,
+        fileName: file.name,
+        fileUrl: publicUrl,
+        status: "UPLOADED",
+      },
+    });
+    if (updated.type === "IDENTITY_DOCUMENT") {
+      await queueDocumentAssessment(tx, "AGENT", updated.id, updated.fileUrl);
+    }
+    return updated;
   });
 
   notifyAdminOnEvent({

@@ -2,51 +2,78 @@ import { DetectDocumentTextCommand, TextractClient } from "@aws-sdk/client-textr
 import { prisma } from "@/lib/prisma";
 import { readStoredDocument } from "@/lib/storage/supabaseS3";
 import { assessIdentityText } from "./findings";
+import { assessWithGemini } from "./gemini";
+import { isIdentityDocument } from "./identity";
+import { ocrEnabled } from "./queue";
+
+const maxFileSize = 5 * 1024 * 1024;
 
 export async function processDocumentAssessment() {
-  if (process.env.OCR_ENABLED !== "true") return { processed: false };
-  const accessKeyId = process.env.OCR_AWS_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.OCR_AWS_SECRET_ACCESS_KEY;
-  const region = process.env.OCR_AWS_REGION;
-  if (!accessKeyId || !secretAccessKey || !region) throw new Error("OCR credentials are not configured.");
-  const job = await prisma.documentAssessment.findFirst({ where: { status: "QUEUED" }, orderBy: { createdAt: "asc" } });
+  if (!ocrEnabled()) return { processed: false };
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+
+  // Recover claims interrupted by a worker timeout without allowing two live claims.
+  const staleBefore = new Date(Date.now() - 5 * 60_000);
+  const job = await prisma.documentAssessment.findFirst({
+    where: { OR: [{ status: "QUEUED" }, { status: "PROCESSING", updatedAt: { lt: staleBefore } }] },
+    orderBy: { createdAt: "asc" },
+  });
   if (!job) return { processed: false };
+  const claimTime = new Date();
   const claimed = await prisma.documentAssessment.updateMany({
-    where: { id: job.id, status: "QUEUED" }, data: { status: "PROCESSING" },
+    where: { id: job.id, status: job.status, updatedAt: job.updatedAt },
+    data: { status: "PROCESSING", updatedAt: claimTime },
   });
   if (!claimed.count) return { processed: false };
+  const claim = { id: job.id, status: "PROCESSING", updatedAt: claimTime };
 
-  const client = new TextractClient({
-    region, maxAttempts: 1,
-    credentials: { accessKeyId, secretAccessKey, sessionToken: process.env.OCR_AWS_SESSION_TOKEN },
-  });
   try {
     const doc = job.scope === "AGENT"
-      ? await prisma.agentDocument.findUnique({ where: { id: job.documentId }, select: { fileUrl: true } })
-      : await prisma.document.findUnique({ where: { id: job.documentId }, select: { fileUrl: true } });
-    if (doc?.fileUrl !== job.fileUrl) {
-      await prisma.documentAssessment.update({
-        where: { id: job.id }, data: { status: "REVIEW", reason: "The file was replaced before assessment." },
+      ? await prisma.agentDocument.findFirst({ where: { id: job.documentId, type: "IDENTITY_DOCUMENT" }, select: { fileUrl: true } })
+      : await prisma.document.findFirst({ where: { id: job.documentId }, select: { fileUrl: true, documentId: true, name: true } });
+    if (!doc || doc.fileUrl !== job.fileUrl || !job.fileUrl.startsWith("/api/secure-files/") ||
+        ("documentId" in doc && !isIdentityDocument(doc.documentId, doc.name))) {
+      await prisma.documentAssessment.updateMany({
+        where: claim, data: { status: "REVIEW", reason: "The identity file is no longer available for assessment." },
       });
       return { processed: true };
     }
     const file = await readStoredDocument(job.fileUrl);
-    if (!file.Body || (file.ContentLength ?? 0) > 5_000_000) throw new Error("File format or size not supported.");
+    if (!file.Body || (file.ContentLength ?? 0) > maxFileSize) throw new Error("Unsupported file size");
     const bytes = await file.Body.transformToByteArray();
-    const result = await client.send(new DetectDocumentTextCommand({ Document: { Bytes: bytes } }), {
-      abortSignal: AbortSignal.timeout(12_000),
-    });
-    const lines = result.Blocks?.flatMap((block) => block.BlockType === "LINE" && block.Text
-      ? [{ text: block.Text, confidence: block.Confidence }] : []) ?? [];
-    await prisma.documentAssessment.update({
-      where: { id: job.id }, data: { ...assessIdentityText(lines), status: "ASSESSED" },
-    });
+    if (!bytes.length || bytes.length > maxFileSize) throw new Error("Unsupported file size");
+
+    if (geminiKey) {
+      const result = await assessWithGemini(bytes, geminiKey);
+      await prisma.documentAssessment.updateMany({ where: claim, data: result });
+    } else {
+      const client = new TextractClient({
+        region: process.env.OCR_AWS_REGION,
+        maxAttempts: 1,
+        credentials: {
+          accessKeyId: process.env.OCR_AWS_ACCESS_KEY_ID!,
+          secretAccessKey: process.env.OCR_AWS_SECRET_ACCESS_KEY!,
+          sessionToken: process.env.OCR_AWS_SESSION_TOKEN,
+        },
+      });
+      try {
+        const result = await client.send(new DetectDocumentTextCommand({ Document: { Bytes: bytes } }), {
+          abortSignal: AbortSignal.timeout(12_000),
+        });
+        const lines = result.Blocks?.flatMap((block) => block.BlockType === "LINE" && block.Text
+          ? [{ text: block.Text, confidence: block.Confidence }] : []) ?? [];
+        await prisma.documentAssessment.updateMany({
+          where: claim, data: { ...assessIdentityText(lines), status: "ASSESSED" },
+        });
+      } finally {
+        client.destroy();
+      }
+    }
   } catch {
-    await prisma.documentAssessment.update({
-      where: { id: job.id }, data: { status: "REVIEW", reason: "Could not assess this file. Review the document manually." },
+    await prisma.documentAssessment.updateMany({
+      where: claim,
+      data: { status: "REVIEW", reason: "The automatic assessment could not complete. Review this file manually or retry.", readability: null, expiresOn: null, confidence: null },
     });
-  } finally {
-    client.destroy();
   }
   return { processed: true };
 }

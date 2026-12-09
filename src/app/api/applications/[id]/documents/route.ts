@@ -9,6 +9,8 @@ import { notifyAgentOnApplicationEvent } from "@/lib/services/agentNotificationS
 
 import { awardCleanFileXp } from "@/lib/gamification/partnerWallet";
 import { isPartnerApplication } from "@/lib/gamification/tiers";
+import { isIdentityDocument } from "@/lib/ocr/identity";
+import { queueDocumentAssessment } from "@/lib/ocr/queue";
 
 const metaSchema = z.object({
   documentId: z.string().regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}$/),
@@ -59,7 +61,7 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
 
   const safeDocId = parsed.data.documentId.replace(/[^\w.\-]+/g, "_");
   const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-  const objectPath = `applications/${id}/${safeDocId}/${Date.now()}_${safeName}`;
+  const objectPath = `applications/${id}/${safeDocId}/${crypto.randomUUID()}_${safeName}`;
 
   let fileUrl: string | null = null;
   try {
@@ -97,6 +99,9 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
       },
     });
     if (eligible) await awardCleanFileXp(tx, id);
+    if (isIdentityDocument(updated.documentId, updated.name)) {
+      await queueDocumentAssessment(tx, "APPLICATION", updated.id, updated.fileUrl);
+    }
     return updated;
   });
 

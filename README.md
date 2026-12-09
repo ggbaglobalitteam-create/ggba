@@ -26,6 +26,12 @@ Apply the Prisma migrations to the target database with `npx prisma migrate depl
 
 Approved agents request memberships in **Rewards**. Staff verify the USD payment separately and confirm it in **Partner Rewards** to issue coupons. Staff also use **Partner Rewards** to mark XP redemptions fulfilled after delivery.
 
+## Passport and identity document OCR
+
+Set `GEMINI_API_KEY` in the server environment using a billing-enabled Gemini project approved to process identity documents. Set `OCR_ENABLED=true` to enable assessments. `GEMINI_OCR_MODEL` can override the default `gemini-3.5-flash-lite`.
+
+New private passport and ID uploads are queued automatically. The existing Netlify schedule runs the OCR worker every minute using `CRON_SECRET`. Staff can view the findings or request an assessment of an older upload in the application and agent document screens. The portal stores scan readability and expiry findings for manual verification.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

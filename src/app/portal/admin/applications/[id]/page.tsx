@@ -1,6 +1,7 @@
 "use client";
 
 import DocumentAssessment from "@/components/portal/DocumentAssessment";
+import { isIdentityDocument } from "@/lib/ocr/identity";
 import CaseAssignments from "@/components/portal/CaseAssignments";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -610,7 +611,7 @@ export default function AdminApplicationDetailPage({ params }: { params: { id: s
                       ) : (
                         <p className="text-xs text-gray-400">No file link</p>
                       )}
-                      {/passport|identity|national.?id/i.test(`${doc.documentId} ${doc.name}`) && doc.fileUrl?.startsWith("/api/secure-files/") && <DocumentAssessment scope="APPLICATION" id={doc.id} />}
+                      {isIdentityDocument(doc.documentId, doc.name) && doc.fileUrl?.startsWith("/api/secure-files/") && <DocumentAssessment scope="APPLICATION" id={doc.id} fileUrl={doc.fileUrl} />}
                       {doc.verificationNote && (
                         <p className="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded px-2 py-1 inline-block">
                           Note: {doc.verificationNote}
