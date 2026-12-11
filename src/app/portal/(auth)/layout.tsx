@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             {/* Main Content Area */}
             <div className="grid w-full min-w-0 lg:grid-cols-2">
                 {/* Left side - Auth Form */}
-                <div className="flex min-w-0 flex-col justify-center px-3 py-4 sm:px-8 lg:px-12">
+                <div className="flex min-w-0 flex-col justify-center py-4 pl-3 pr-10 sm:px-8 lg:px-12">
                     {/* Content */}
                     <div className="mx-auto w-full min-w-0 max-w-xl py-4">
                         {children}

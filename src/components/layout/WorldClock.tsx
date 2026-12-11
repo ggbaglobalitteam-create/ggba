@@ -1,43 +1,49 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Clock } from "lucide-react";
 
-const OFFICES = [
-  { label: "Tbilisi", timeZone: "Asia/Tbilisi" },
-  { label: "Minsk", timeZone: "Europe/Minsk" },
-  { label: "Kolkata", timeZone: "Asia/Kolkata" },
-];
-
-function formatTime(date: Date, timeZone: string) {
-  return new Intl.DateTimeFormat("en-GB", {
+const offices = [
+  ["Tbilisi", "Asia/Tbilisi"],
+  ["Minsk", "Europe/Minsk"],
+  ["Mumbai", "Asia/Kolkata"],
+].map(([city, timeZone]) => ({
+  city,
+  format: new Intl.DateTimeFormat("en-GB", {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
-  }).format(date);
-}
+    hourCycle: "h23",
+  }),
+}));
 
 export default function WorldClock() {
-  const [now, setNow] = useState<Date | null>(null);
+  const [now, setNow] = useState<Date>();
 
   useEffect(() => {
-    setNow(new Date());
-    const timer = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(timer);
+    let timer: number;
+    function tick() {
+      const time = new Date();
+      setNow(time);
+      timer = window.setTimeout(tick, 60_000 - (time.getTime() % 60_000));
+    }
+    tick();
+    return () => window.clearTimeout(timer);
   }, []);
 
-  // Render nothing until mounted so server and client markup match.
-  if (!now) return <div className="h-full min-w-[210px]" aria-hidden />;
-
   return (
-    <div className="flex items-center gap-3 whitespace-nowrap text-[11px] text-gray-300">
-      <span className="hidden text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C6A96A] md:inline">
-        Offices
+    <div role="group" aria-label="Office local times"
+      className="flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5 text-xs text-slate-200 sm:gap-x-4 sm:text-sm">
+      <span className="inline-flex items-center gap-1 font-semibold text-ggba-gold">
+        <Clock aria-hidden="true" className="size-3.5" />
+        <span className="max-[359px]:sr-only">Offices</span>
       </span>
-      {OFFICES.map((office) => (
-        <span key={office.timeZone} className="flex items-baseline gap-1" title={office.timeZone}>
-          <span className="text-gray-400">{office.label}</span>
-          <span className="tabular-nums text-gray-100">{formatTime(now, office.timeZone)}</span>
+      {offices.map(({ city, format }) => (
+        <span key={city} className="inline-flex items-baseline gap-1">
+          {city}
+          <time className="inline-block w-[5ch] text-right font-semibold tabular-nums text-white">
+            {now ? format.format(now) : "--:--"}
+          </time>
         </span>
       ))}
     </div>

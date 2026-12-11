@@ -474,3 +474,13 @@ html:has(.ui-dialog[open], .portal-sidebar-drawer[open]) {
   :root { scroll-behavior: auto !important; }
   .animate-in, .animate-pulse, .animate-bounce { animation: none !important; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .public-assistant-launcher {
+    animation: public-assistant-highlight 1.25s ease-out 1.25s 1;
+  }
+}
+
+@keyframes public-assistant-highlight {
+  45% { box-shadow: 0 0 0 5px rgb(198 169 106 / 0.42), var(--ggba-panel-shadow); }
+}

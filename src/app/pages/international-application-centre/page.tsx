@@ -56,7 +56,7 @@ export default function InternationalApplicationCentre() {
 
     return (
         <div
-            className="flex flex-col w-full bg-white pt-24 min-h-screen text-slate-900"
+            className="flex flex-col w-full bg-white pt-6 min-h-screen text-slate-900"
             style={{ fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" }}
         >
 

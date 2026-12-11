@@ -537,7 +537,7 @@ export default function LlcGgbaGlobal() {
     ];
 
     return (
-        <div className="flex flex-col w-full bg-white pt-24 min-h-screen text-slate-900" style={{ fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" }}>
+        <div className="flex flex-col w-full bg-white pt-6 min-h-screen text-slate-900" style={{ fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" }}>
 
             {/* ── HERO ── */}
             <section className="relative w-full min-h-[620px] flex items-end justify-start overflow-hidden">

@@ -6,7 +6,7 @@ const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
 
 export default function Hero() {
     return (
-        <section className="relative w-full min-h-[100svh] flex items-end overflow-hidden">
+        <section className="relative w-full min-h-[calc(100svh-7rem)] flex items-end overflow-hidden">
             {/* Background image */}
             <div
                 className="absolute inset-0 z-0 bg-cover bg-center"
@@ -23,7 +23,7 @@ export default function Hero() {
             <div className="pointer-events-none absolute right-[6%] top-[20%] z-10 h-28 w-28 translate-x-[6.5rem] translate-y-[6.5rem] rounded-full bg-amber-400/[0.04]" />
 
             {/* Content */}
-            <div className="relative z-20 container mx-auto px-6 max-w-[1400px] pb-24 pt-40">
+            <div className="relative z-20 container mx-auto px-6 max-w-[1400px] pb-24 pt-12">
                 <div className="max-w-2xl">
                     {/* Heading */}
                     <motion.h1

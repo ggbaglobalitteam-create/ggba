@@ -255,7 +255,7 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0F1B2D]/5 via-[#F6F8FB] to-[#C6A96A]/5 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-[#0F1B2D]/5 via-[#F6F8FB] to-[#C6A96A]/5 flex items-center justify-center p-4 max-sm:pr-12">
       <Suspense fallback={<div className="text-gray-500 font-medium">Loading security page...</div>}>
         <ResetPasswordForm />
       </Suspense>

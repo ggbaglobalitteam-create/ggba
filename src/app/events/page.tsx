@@ -67,7 +67,7 @@ export default function GlobalEventsPage() {
 
   return (
     <div
-      className="flex min-h-screen w-full flex-col bg-white pt-24 text-slate-900"
+      className="flex min-h-screen w-full flex-col bg-white pt-6 text-slate-900"
       style={{ fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" }}
     >
       {/* ── HERO ── */}

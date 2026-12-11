@@ -152,7 +152,7 @@ export default function Contact() {
 
     return (
         <div
-            className="flex flex-col w-full bg-white pt-24 min-h-screen text-slate-900"
+            className="flex flex-col w-full bg-white pt-6 min-h-screen text-slate-900"
             style={{ fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" }}
         >
             {/* ── HERO ── */}
@@ -218,7 +218,7 @@ export default function Contact() {
                             transition={{ duration: 0.6 }}
                             className="lg:col-span-3"
                         >
-                            <div className="rounded-2xl border border-slate-200 bg-white p-10 shadow-sm h-full">
+                            <div className="rounded-2xl border border-slate-200 bg-white px-12 py-10 shadow-sm h-full sm:px-10">
                                 <h2 className="text-3xl font-bold text-slate-900 mb-8" style={serif}>
                                     How can we help you?
                                 </h2>

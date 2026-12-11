@@ -10,20 +10,11 @@ import { Modal } from "@/components/portal/Modal";
 import { isPortalShellRoute } from "@/lib/portalRoutes";
 
 export default function Header() {
-    const [isScrolled, setIsScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isRegisterDropdownOpen, setIsRegisterDropdownOpen] = useState(false);
     const pathname = usePathname();
     const router = useRouter();
     const { data: session, status } = useSession();
-
-    useEffect(() => {
-        const handleScroll = () => {
-            setIsScrolled(window.scrollY > 10);
-        };
-        window.addEventListener("scroll", handleScroll);
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
 
     useEffect(() => {
         if (status === "authenticated") {
@@ -61,11 +52,8 @@ export default function Header() {
     if (isDashboardRoute || isCertificateRoute) return null;
 
     return (
-        <header
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "bg-[#0F1B2D] shadow-md py-4 lg:py-2" : "bg-[#0F1B2D] py-6 lg:py-2.5 shadow-sm"
-                }`}
-        >
-            <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
+        <header className="sticky top-0 z-50 bg-ggba-navy shadow-sm">
+            <div className="relative z-20 mx-auto flex min-h-14 max-w-[1400px] items-center justify-between gap-4 px-3 py-1.5 sm:px-6">
                 <Link href="/" className="flex items-center gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/images/logo.png" alt="GGBA Global" className="h-[40px] w-auto relative z-10" />

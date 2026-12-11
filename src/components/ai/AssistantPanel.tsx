@@ -23,7 +23,7 @@ function uid() {
 interface AssistantPanelProps {
   entries: FaqEntry[];
   suggestions: string[];
-  onClose: () => void;
+  onClose?: () => void;
   className?: string;
 }
 
@@ -47,9 +47,9 @@ export default function AssistantPanel({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onClose?.();
     };
-    window.addEventListener("keydown", onKey);
+    if (onClose) window.addEventListener("keydown", onKey);
     const timer = window.setTimeout(() => inputRef.current?.focus(), 50);
     return () => {
       window.removeEventListener("keydown", onKey);
@@ -106,12 +106,13 @@ export default function AssistantPanel({
 
   return (
     <div
-      role="dialog"
-      aria-label="GGBA Global assistant"
-      aria-modal="false"
-      className={`ui-card flex h-[28rem] max-h-[calc(100dvh-6rem)] w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden sm:w-96 ${className}`}
+      role={onClose ? "dialog" : undefined}
+      aria-label={onClose ? "GGBA Global assistant" : undefined}
+      className={`flex h-[28rem] min-h-0 flex-col overflow-hidden ${onClose
+        ? "ui-card max-h-[calc(100dvh-6rem)] w-[min(22rem,calc(100vw-2.5rem))] sm:w-96"
+        : "max-h-[calc(100dvh-7rem)]"} ${className}`}
     >
-      <div className="flex items-center justify-between bg-[#0F1B2D] px-4 py-3 text-white">
+      {onClose && <div className="flex items-center justify-between bg-[#0F1B2D] px-4 py-3 text-white">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[#C6A96A]" />
           <span className="text-sm font-semibold">GGBA Assistant</span>
@@ -124,7 +125,7 @@ export default function AssistantPanel({
         >
           <X className="h-4 w-4" />
         </button>
-      </div>
+      </div>}
 
       <div ref={liveRef} aria-live="polite" className="ui-wrap min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3">
         {messages.map((message) => (
@@ -183,7 +184,7 @@ export default function AssistantPanel({
             onChange={(event) => setInput(event.target.value)}
             placeholder="Type your question…"
             aria-label="Ask a question"
-            className="flex-1 rounded-lg border-gray-300 text-sm focus:border-[#C6A96A] focus:ring-[#C6A96A]"
+            className="min-w-0 flex-1 rounded-lg border-gray-300 text-base focus:border-[#C6A96A] focus:ring-[#C6A96A] sm:text-sm"
           />
           <button
             type="submit"
