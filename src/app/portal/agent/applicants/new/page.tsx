@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { Card } from '@/components/portal/Card';
 import { Button } from '@/components/portal/Button';
@@ -23,6 +24,7 @@ import { track, trackAgentBlocker } from '@/lib/analytics/track';
 const AGENT_ACTIVE_CREATION_KEY = 'ggba_agent_active_creation_id';
 
 function NewApplicantContent() {
+    const confirmAction = useConfirmAction();
     const router = useRouter();
     const searchParams = useSearchParams();
     const { data: session, status: sessionStatus } = useSession();
@@ -264,7 +266,7 @@ function NewApplicantContent() {
 
     const handleStartFresh = async () => {
         if (!applicantId || isSubmitted) return;
-        if (!window.confirm('Cancel this application draft? This action cannot be undone.')) return;
+        if (!(await confirmAction('Cancel this application draft? This action cannot be undone.', "Cancel draft"))) return;
         try {
             await applicationService.cancelApplication(applicantId);
             await applicationService.clearGatewayState(applicantId);

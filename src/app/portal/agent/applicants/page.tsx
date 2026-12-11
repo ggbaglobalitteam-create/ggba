@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
 import React, { useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/portal/Card';
 import { Table, TableRow, TableCell } from '@/components/portal/Table';
@@ -34,6 +35,7 @@ function isSubmittedApplication(app?: ApplicantListItem | null): boolean {
 }
 
 export default function AgentApplicantsPage() {
+    const confirmAction = useConfirmAction();
     const [searchTerm, setSearchTerm] = useState('');
     const [items, setItems] = useState<ApplicantListItem[]>([]);
 
@@ -79,7 +81,7 @@ export default function AgentApplicantsPage() {
     }, [items, searchTerm]);
 
     const handleCancelApplication = async (appId: string) => {
-        if (!window.confirm('Cancel this application draft? This action cannot be undone.')) return;
+        if (!(await confirmAction('Cancel this application draft? This action cannot be undone.', "Cancel draft"))) return;
         await applicationService.cancelApplication(appId);
         await reload();
     };

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Linkedin, Facebook, Instagram, ArrowUpRight } from "lucide-react";
 
-import { APPLICATION_STATUS_ROUTE, APPOINTMENT_BOOKING_ROUTE, PORTAL_LOGIN_ROUTE } from "@/lib/portalRoutes";
+import { APPLICATION_STATUS_ROUTE, APPOINTMENT_BOOKING_ROUTE, PORTAL_LOGIN_ROUTE, isPortalShellRoute } from "@/lib/portalRoutes";
 import RegistrationNotice from "@/components/layout/RegistrationNotice";
 
 const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
@@ -35,8 +35,8 @@ const socials = [
 
 export default function Footer() {
     const pathname = usePathname();
-    const isDashboardRoute = pathname?.startsWith('/portal/applicant') || pathname?.startsWith('/portal/agent') || pathname?.startsWith('/portal/admin');
-    const isAuthRoute = pathname?.includes('/portal/login') || pathname?.includes('/portal/register') || pathname?.includes('/portal/verify-otp');
+    const isDashboardRoute = isPortalShellRoute(pathname);
+    const isAuthRoute = ['/portal/login', '/portal/register', '/portal/verify-otp', '/portal/reset-password'].includes(pathname);
     const isCertificateRoute = pathname?.startsWith('/certificate/agent');
 
     if (isDashboardRoute || isAuthRoute || isCertificateRoute) return null;

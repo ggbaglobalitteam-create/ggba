@@ -155,7 +155,7 @@ function VerifyOtpContent() {
                     </svg>
                 </div>
                 <h1 className="text-3xl sm:text-4xl font-bold text-[#1C2430] mb-3 tracking-tight">Verify Identity</h1>
-                <p className="text-[#6B7280] text-[15px] sm:text-base">Enter the code sent to <span className="text-[#1C2430] font-semibold">{displayEmail}</span>.</p>
+                <p className="ui-wrap text-ggba-muted text-[15px] sm:text-base">Enter the code sent to <span className="text-ggba-navy font-semibold">{displayEmail}</span>.</p>
             </div>
 
             {successMessage && (
@@ -166,19 +166,20 @@ function VerifyOtpContent() {
             )}
 
             <form onSubmit={handleVerify} className="space-y-8">
-                <div className="flex justify-between gap-2 sm:gap-4 max-w-sm mx-auto">
+                <div role="group" aria-label="Verification code" className="mx-auto grid max-w-sm grid-cols-6 gap-1.5 sm:gap-3">
                     {otp.map((digit, idx) => (
                         <input
                             key={idx}
                             ref={el => { inputRefs.current[idx] = el; }}
                             type="text"
                             inputMode="numeric"
+                            aria-label={`Digit ${idx + 1} of ${otp.length}`}
                             maxLength={1}
                             value={digit}
                             onChange={(e) => handleChange(idx, e.target.value)}
                             onKeyDown={(e) => handleKeyDown(idx, e)}
                             onPaste={handlePaste}
-                            className="w-12 h-14 sm:w-14 sm:h-16 flex-1 text-center text-2xl font-semibold text-gray-900 bg-white border border-gray-300 rounded-xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] focus:border-[#C6A96A] focus:ring-2 focus:ring-[#C6A96A]/20 transition-all outline-none"
+                            className="form-control h-12 w-full min-w-0 px-0 text-center text-lg font-semibold sm:h-14 sm:text-2xl"
                             required
                         />
                     ))}

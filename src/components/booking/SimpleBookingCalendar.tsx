@@ -1,5 +1,7 @@
 'use client';
 
+import { Modal } from "@/components/portal/Modal";
+
 import { useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
@@ -635,117 +637,94 @@ export default function SimpleBookingCalendar({
       </div>
 
       {showBookingForm && selectedAppointment && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full">
-            <div className="bg-gradient-to-r from-green-600 to-green-700 text-white p-6 rounded-t-2xl">
-              <h2 className="text-2xl font-bold mb-2">Complete Your Booking</h2>
-              <p className="text-green-100">
-                {formatDisplayDate(selectedAppointment.date)} at {formatTime(selectedAppointment.time)}
-              </p>
+        <Modal isOpen onClose={() => { setShowBookingForm(false); setSelectedAppointment(null); }}
+          closeDisabled={isSubmitting}
+          title="Complete your booking"
+          description={`${formatDisplayDate(selectedAppointment.date)} at ${formatTime(selectedAppointment.time)}`}
+          footer={
+            <Button type="submit" form="confirm-booking" isLoading={isSubmitting}>Confirm booking</Button>
+          }>
+          <form id="confirm-booking" onSubmit={handleSubmitBooking} className="space-y-4">
+            <div>
+              <label htmlFor="booking-name" className="block text-sm font-medium text-gray-700 mb-2">
+                <span className="flex items-center gap-2">
+                  <User className="w-4 h-4" />
+                  Full Name
+                </span>
+              </label>
+              <input id="booking-name"
+                type="text"
+                required
+                value={formData.name}
+                readOnly
+                className="form-control"
+                placeholder="Full name from application"
+              />
             </div>
 
-            <form onSubmit={handleSubmitBooking} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  <span className="flex items-center gap-2">
-                    <User className="w-4 h-4" />
-                    Full Name
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  readOnly
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-700"
-                  placeholder="Full name from application"
-                />
-              </div>
+            <div>
+              <label htmlFor="booking-email" className="block text-sm font-medium text-gray-700 mb-2">
+                <span className="flex items-center gap-2">
+                  <Mail className="w-4 h-4" />
+                  Email Address
+                </span>
+              </label>
+              <input id="booking-email"
+                type="email"
+                required
+                value={formData.email}
+                readOnly
+                className="form-control"
+                placeholder="Email from application"
+              />
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  <span className="flex items-center gap-2">
-                    <Mail className="w-4 h-4" />
-                    Email Address
-                  </span>
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={formData.email}
-                  readOnly
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-700"
-                  placeholder="Email from application"
-                />
-              </div>
+            <div>
+              <label htmlFor="booking-phone" className="block text-sm font-medium text-gray-700 mb-2">
+                <span className="flex items-center gap-2">
+                  <Phone className="w-4 h-4" />
+                  Phone Number
+                </span>
+              </label>
+              <input id="booking-phone"
+                type="tel"
+                required
+                value={formData.phone}
+                readOnly
+                className="form-control"
+                placeholder="Phone from application"
+              />
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  <span className="flex items-center gap-2">
-                    <Phone className="w-4 h-4" />
-                    Phone Number
-                  </span>
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={formData.phone}
-                  readOnly
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-700"
-                  placeholder="Phone from application"
-                />
-              </div>
+            <div>
+              <label htmlFor="booking-passport" className="block text-sm font-medium text-gray-700 mb-2">Passport Number</label>
+              <input id="booking-passport"
+                type="text"
+                value={formData.passportNumber}
+                readOnly
+                className="form-control"
+                placeholder="Passport from submitted form"
+              />
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Passport Number</label>
-                <input
-                  type="text"
-                  value={formData.passportNumber}
-                  readOnly
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-700"
-                  placeholder="Passport from submitted form"
-                />
-              </div>
+            <div>
+              <label htmlFor="booking-nationality" className="block text-sm font-medium text-gray-700 mb-2">Nationality</label>
+              <input id="booking-nationality"
+                type="text"
+                value={formData.nationality}
+                readOnly
+                className="form-control"
+                placeholder="Nationality from submitted form"
+              />
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Nationality</label>
-                <input
-                  type="text"
-                  value={formData.nationality}
-                  readOnly
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-700"
-                  placeholder="Nationality from submitted form"
-                />
+            {errorText && (
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {errorText}
               </div>
-
-              {errorText && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                  {errorText}
-                </div>
-              )}
-
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowBookingForm(false);
-                    setSelectedAppointment(null);
-                  }}
-                  className="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors shadow-lg"
-                >
-                  {isSubmitting ? 'Booking...' : 'Confirm Booking'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            )}
+          </form>
+        </Modal>
       )}
     </div>
   );

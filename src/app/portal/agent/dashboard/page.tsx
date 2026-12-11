@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import { ListSkeleton } from '@/components/portal/PageState';
 import { Card } from '@/components/portal/Card';
 import { StatusBadge } from '@/components/portal/StatusBadge';
 import { Button } from '@/components/portal/Button';
-import { Users, FileCheck, Clock, XCircle, ArrowUpRight, UserPlus, DownloadCloud, AlertCircle } from 'lucide-react';
+import { Users, FileCheck, Clock, XCircle, UserPlus, DownloadCloud, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Table, TableRow, TableCell } from '@/components/portal/Table';
 import { agentService, AgentProfile, readAgentProfileDraftForIds } from '@/lib/services/agentService';
@@ -116,19 +117,7 @@ export default function AgentDashboard() {
         };
     }, [agentProfile]);
 
-    if (isLoading) {
-        return (
-            <div className="flex flex-col items-center justify-center py-20">
-                <div className="animate-spin text-[#C6A96A] mb-4">
-                    <svg className="w-8 h-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                </div>
-                <p className="text-gray-500 font-medium">Loading Dashboard...</p>
-            </div>
-        );
-    }
+    if (isLoading) return <ListSkeleton label="Loading agent dashboard" />;
 
     if (!agentProfile) {
         return (
@@ -190,19 +179,16 @@ export default function AgentDashboard() {
                 </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 gap-3 min-[375px]:grid-cols-2 xl:grid-cols-4">
                 {stats.map((stat, idx) => (
-                    <Card key={idx} className="p-6 border-0 shadow-sm ring-1 ring-gray-100/50 hover:shadow-md transition-shadow group">
-                        <div className="flex items-center justify-between mb-4">
+                    <Card key={idx} className="h-full p-4 shadow-sm ring-1 ring-gray-100/50 hover:shadow-md transition-shadow group">
+                        <div className="mb-2 flex items-center justify-between gap-2">
                             <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center group-hover:scale-110 transition-transform`}>
                                 {stat.icon}
                             </div>
-                            <span className="text-[#2E8B57] text-[11px] font-bold flex items-center bg-[#2E8B57]/10 px-2 py-0.5 rounded-md border border-[#2E8B57]/20 uppercase tracking-widest">
-                                <ArrowUpRight className="w-3 h-3 mr-0.5" /> 12%
-                            </span>
                         </div>
-                        <h3 className="text-2xl font-bold text-gray-900 mb-1">{stat.value}</h3>
-                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{stat.label}</p>
+                        <h3 className="ui-wrap text-2xl font-bold text-ggba-navy">{stat.value}</h3>
+                        <p className="mt-1 text-sm font-medium text-ggba-muted">{stat.label}</p>
                     </Card>
                 ))}
             </div>

@@ -41,7 +41,7 @@ export default function OrganizationsPage() {
     finally { setBusy(false); }
   }
 
-  return <main className="space-y-5">
+  return <section className="space-y-5">
     <h1 className="text-2xl font-bold">Institutions and trusted partners</h1>
     <p className="text-sm text-gray-600">Add staff by verified account email. Staff use the <Link className="underline" href="/portal/login?from=%2Fportal%2Finstitution">institution sign-in</Link> to manage courses and assigned student applications.</p>
     {error && <p role="alert" className="text-red-700">{error}</p>}
@@ -88,5 +88,5 @@ export default function OrganizationsPage() {
       </form>}
       {item.members.length > 0 && <p className="text-sm">Members: {item.members.map((member) => member.user.email).join(", ")}</p>}
     </article>)}
-  </main>;
+  </section>;
 }

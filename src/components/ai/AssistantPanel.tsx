@@ -109,7 +109,7 @@ export default function AssistantPanel({
       role="dialog"
       aria-label="GGBA Global assistant"
       aria-modal="false"
-      className={`flex h-[28rem] w-[22rem] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_16px_48px_-8px_rgba(15,27,45,0.25)] sm:w-[24rem] ${className}`}
+      className={`ui-card flex h-[28rem] max-h-[calc(100dvh-6rem)] w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden sm:w-96 ${className}`}
     >
       <div className="flex items-center justify-between bg-[#0F1B2D] px-4 py-3 text-white">
         <div className="flex items-center gap-2">
@@ -119,14 +119,14 @@ export default function AssistantPanel({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md p-1 hover:bg-white/10"
+          className="grid h-11 w-11 place-items-center rounded-md hover:bg-white/10"
           aria-label="Close assistant"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div ref={liveRef} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+      <div ref={liveRef} aria-live="polite" className="ui-wrap min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3">
         {messages.map((message) => (
           <div
             key={message.id}

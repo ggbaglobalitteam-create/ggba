@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
 import React, { useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/portal/Card';
 import { StatusBadge } from '@/components/portal/StatusBadge';
@@ -59,6 +60,7 @@ function removeUrls(value?: string | null) {
 }
 
 export default function ApplicantDashboard() {
+    const confirmAction = useConfirmAction();
     const router = useRouter();
     const { data: session } = useSession();
     const [applications, setApplications] = useState<ApplicationListItem[]>([]);
@@ -138,7 +140,7 @@ export default function ApplicantDashboard() {
     };
 
     const handleCancelApplication = async (appId: string) => {
-        if (!window.confirm('Remove this incomplete application and form data? This action cannot be undone.')) return;
+        if (!(await confirmAction('Remove this incomplete application and form data? This action cannot be undone.', "Remove application"))) return;
         await applicationService.cancelApplication(appId);
         const list = await applicationService.listApplications();
         setApplications(list);

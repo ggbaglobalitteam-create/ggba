@@ -96,12 +96,12 @@ export default function AgentUploadSelectionPage() {
                             Upload or update your company registration, tax PAN, and identity document.
                         </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-50 border border-gray-200 text-gray-600">
                             Uploaded: {myDocs.length}/3
                         </span>
                         <Link href="/portal/agent/upload-documents/self">
-                            <Button className="whitespace-nowrap">Manage My Documents</Button>
+                            <Button>Manage My Documents</Button>
                         </Link>
                     </div>
                 </div>

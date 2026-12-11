@@ -83,7 +83,7 @@ export default function AgentCertificatePage() {
                 <Link href="/portal/agent/dashboard" className="inline-flex items-center text-sm font-semibold text-gray-500 hover:text-gray-900 transition-colors">
                     <ArrowLeft className="w-4 h-4 mr-2" /> Back to Dashboard
                 </Link>
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <a
                         href={styledCertificateUrl}
                         target="_blank"

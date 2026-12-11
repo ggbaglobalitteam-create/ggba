@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useId } from "react";
 import { Building2, Users, User, Mail, Phone, ShieldCheck, Briefcase, ChevronDown, Search, X, Check } from "lucide-react";
 import { formatAgentRef } from "@/lib/displayId";
 
@@ -55,6 +55,8 @@ export function AgentTabsBar({
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [agencySearch, setAgencySearch] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const filterId = useId();
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -85,6 +87,7 @@ export function AgentTabsBar({
         {/* Tab 1: All Applications */}
         <button
           type="button"
+          aria-pressed={activeTab === "all"}
           onClick={() => {
             onTabChange("all");
             setDropdownOpen(false);
@@ -109,6 +112,7 @@ export function AgentTabsBar({
         {/* Tab 2: Direct Applicants */}
         <button
           type="button"
+          aria-pressed={activeTab === "direct"}
           onClick={() => {
             onTabChange("direct");
             setDropdownOpen(false);
@@ -131,11 +135,20 @@ export function AgentTabsBar({
         </button>
 
         {/* Scalable Agency Dropdown Filter */}
-        <div className="relative" ref={dropdownRef}>
+        <div className="relative flex min-w-0 max-w-full items-center gap-1" ref={dropdownRef}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && dropdownOpen) {
+              setDropdownOpen(false);
+              triggerRef.current?.focus();
+            }
+          }}>
           <button
+            ref={triggerRef}
             type="button"
+            aria-expanded={dropdownOpen}
+            aria-controls={dropdownOpen ? filterId : undefined}
             onClick={() => setDropdownOpen((prev) => !prev)}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shadow-sm border ${
+            className={`inline-flex min-h-11 min-w-0 items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all shadow-sm border ${
               isAgentActive
                 ? "bg-[#162032] text-white border-[#162032] shadow-md ring-2 ring-[#C6A96A]/30"
                 : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
@@ -143,7 +156,7 @@ export function AgentTabsBar({
           >
             <Building2 className={`w-3.5 h-3.5 ${isAgentActive ? "text-[#C6A96A]" : "text-gray-400"}`} />
             
-            <span className="truncate max-w-[200px]">
+            <span className="ui-wrap min-w-0 max-w-[200px]">
               {isAgentActive && activeAgentItem
                 ? `Agency: ${activeAgentItem.label}`
                 : `Filter by Agency (${agents.length})`}
@@ -155,33 +168,25 @@ export function AgentTabsBar({
               </span>
             ) : null}
 
-            {isAgentActive ? (
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onTabChange("all");
-                }}
-                className="ml-1 p-0.5 hover:bg-white/20 rounded-full transition-colors"
-                title="Clear agency filter"
-              >
-                <X className="w-3.5 h-3.5 text-gray-300 hover:text-white" />
-              </span>
-            ) : (
-              <ChevronDown className="w-3.5 h-3.5 text-gray-400 ml-0.5" />
-            )}
+            <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
           </button>
+          {isAgentActive && (
+            <button type="button" onClick={() => onTabChange("all")} aria-label="Clear agency filter"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ggba-muted hover:bg-ggba-canvas">
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          )}
 
           {/* Dropdown Menu */}
           {dropdownOpen && (
-            <div className="absolute left-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-gray-150 p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div id={filterId} className="ui-card absolute left-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] p-2">
               {/* Search box inside dropdown */}
               <div className="p-2 border-b border-gray-100">
                 <div className="relative">
                   <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
+                    aria-label="Search agencies"
                     value={agencySearch}
                     onChange={(e) => setAgencySearch(e.target.value)}
                     placeholder="Search agency name, license or agent..."
@@ -191,6 +196,7 @@ export function AgentTabsBar({
                   {agencySearch && (
                     <button
                       type="button"
+                      aria-label="Clear agency search"
                       onClick={() => setAgencySearch("")}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                     >
@@ -244,12 +250,12 @@ export function AgentTabsBar({
                           : "text-gray-700 hover:bg-[#F6F8FB]"
                       }`}
                     >
-                      <div className="flex items-start gap-2.5 pr-2 truncate">
+                      <div className="flex min-w-0 items-start gap-2.5 pr-2">
                         <Building2 className={`w-4 h-4 mt-0.5 flex-shrink-0 ${isSelected ? "text-[#C6A96A]" : "text-gray-400"}`} />
-                        <div className="truncate">
-                          <div className="font-bold text-gray-900 truncate">{agency.label}</div>
+                        <div className="ui-wrap min-w-0">
+                          <div className="font-bold text-gray-900">{agency.label}</div>
                           {rep && (
-                            <div className="text-[10px] text-gray-400 font-medium truncate">
+                            <div className="text-xs font-medium text-ggba-muted">
                               Rep: {rep} {agency.agentDetails?.user?.email ? `• ${agency.agentDetails.user.email}` : ""}
                             </div>
                           )}
@@ -285,7 +291,7 @@ export function AgentTabsBar({
               <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#162032] to-[#253754] text-[#C6A96A] flex items-center justify-center shadow-md flex-shrink-0">
                 <Building2 className="w-5 h-5" />
               </div>
-              <div>
+              <div className="ui-wrap min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-bold text-gray-900 tracking-tight">
                     {selectedAgent.companyName || "Independent Registered Agency"}
@@ -330,7 +336,7 @@ export function AgentTabsBar({
                       className="flex items-center gap-1.5 text-gray-600 hover:text-blue-600 transition-colors"
                     >
                       <Mail className="w-3.5 h-3.5 text-gray-400" />
-                      <span>{selectedAgent.user.email}</span>
+                      <span className="ui-wrap min-w-0">{selectedAgent.user.email}</span>
                     </a>
                   )}
                   {selectedAgent.user.phone && (

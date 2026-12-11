@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
 import React, { useState, useEffect } from 'react';
 import { Card } from '@/components/portal/Card';
 import { Button } from '@/components/portal/Button';
@@ -17,6 +18,7 @@ import { getFirstValidationError, validateStepData } from '@/lib/formValidation'
 import TutorialPlacement from '@/components/tutorials/TutorialPlacement';
 
 export default function ApplicationFormPage() {
+    const confirmAction = useConfirmAction();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -209,7 +211,7 @@ export default function ApplicationFormPage() {
 
     const handleCancelApplication = async () => {
         if (isSubmitted) return;
-        if (!window.confirm('Remove this incomplete application and form data? This action cannot be undone.')) return;
+        if (!(await confirmAction('Remove this incomplete application and form data? This action cannot be undone.', "Remove application"))) return;
         await applicationService.cancelApplication();
         await applicationService.clearGatewayState();
         window.location.reload();

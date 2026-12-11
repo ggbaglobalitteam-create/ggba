@@ -1,12 +1,13 @@
 "use client";
 
+import { Modal } from "@/components/portal/Modal";
+
 import DocumentAssessment from "@/components/portal/DocumentAssessment";
 import { isIdentityDocument } from "@/lib/ocr/identity";
 import CaseAssignments from "@/components/portal/CaseAssignments";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   CreditCard,
@@ -762,215 +763,186 @@ export default function AdminApplicationDetailPage({ params }: { params: { id: s
       </div>
 
       {showRequestInfoModal && (
-        <div className="fixed inset-0 bg-black/60 z-[100] backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white rounded-[24px] shadow-2xl max-w-lg w-full overflow-hidden animate-in zoom-in-95 duration-200 border border-white/20">
-            <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-amber-50/80">
-              <h3 className="text-lg font-bold text-amber-900 flex items-center gap-2">
-                <MessageSquare className="w-5 h-5 text-amber-600" /> Request Information
-              </h3>
-              <button
-                onClick={resetRequestInfoModal}
-                className="text-amber-300 hover:text-amber-700 transition-colors bg-white rounded-full p-1"
-              >
-                <XCircle className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-6 space-y-5">
-              <p className="text-sm text-gray-600 font-medium leading-relaxed bg-[#F6F8FB] p-3 rounded-lg border border-gray-100">
-                You are about to send an official system notification to{' '}
-                <span className="font-bold text-gray-900">{applicantName}</span>.
-              </p>
-              <div className="space-y-1.5">
-                <label className="block text-sm font-bold text-gray-700">Subject Line</label>
-                <select
-                  value={requestSubject}
-                  onChange={(e) => setRequestSubject(e.target.value)}
-                  className="form-control form-select"
-                >
-                  {REQUEST_INFO_SUBJECT_OPTIONS.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-sm font-bold text-gray-700">Detailed Message Body</label>
-                <textarea
-                  value={requestMessage}
-                  onChange={(e) => setRequestMessage(e.target.value)}
-                  rows={5}
-                  className="form-control form-textarea"
-                  placeholder="Type your message here..."
-                ></textarea>
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-sm font-bold text-gray-700">Upload PDF (optional)</label>
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  onChange={(e) => onDecisionLetterChange(e, 'request')}
-                  className="form-control"
-                />
-                {requestInfoLetterFile && (
-                  <p className="text-xs text-gray-500 font-medium">Selected: {requestInfoLetterFile.name}</p>
-                )}
-              </div>
-            </div>
-            <div className="px-6 py-4 bg-[#F6F8FB]/80 flex justify-end gap-3 border-t border-gray-100">
-              <Button variant="outline" onClick={resetRequestInfoModal} className="px-6 font-bold text-gray-600">
-                Cancel
-              </Button>
-              <Button
-                disabled={isUpdatingStatus}
-                onClick={async () => {
-                  await updateStatus('REQUIRES_INFO', requestMessage || 'Additional information requested.', true, {
-                    subject: requestSubject,
-                    decisionLetter: requestInfoLetterFile,
-                  });
-                  resetRequestInfoModal();
-                }}
-                className="shadow-md px-6 font-bold bg-[#C6A96A] hover:bg-blue-600 disabled:opacity-70"
-              >
-                Send Notice
-              </Button>
-            </div>
+        <Modal isOpen onClose={resetRequestInfoModal} title="Request information" closeDisabled={isUpdatingStatus}
+          footer={
+            <>
+          <Button variant="outline" onClick={resetRequestInfoModal} className="px-6 font-bold text-gray-600">
+            Cancel
+          </Button>
+          <Button
+            disabled={isUpdatingStatus}
+            onClick={async () => {
+              await updateStatus('REQUIRES_INFO', requestMessage || 'Additional information requested.', true, {
+                subject: requestSubject,
+                decisionLetter: requestInfoLetterFile,
+              });
+              resetRequestInfoModal();
+            }}
+
+          >
+            Send Notice
+          </Button>
+            </>
+          }>
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600 font-medium leading-relaxed bg-[#F6F8FB] p-3 rounded-lg border border-gray-100">
+            You are about to send an official system notification to{' '}
+            <span className="font-bold text-gray-900">{applicantName}</span>.
+          </p>
+          <div className="space-y-1.5">
+            <label className="block text-sm font-bold text-gray-700">Subject Line</label>
+            <select
+              value={requestSubject}
+              onChange={(e) => setRequestSubject(e.target.value)}
+              className="form-control form-select"
+            >
+              {REQUEST_INFO_SUBJECT_OPTIONS.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <label className="block text-sm font-bold text-gray-700">Detailed Message Body</label>
+            <textarea
+              value={requestMessage}
+              onChange={(e) => setRequestMessage(e.target.value)}
+              rows={5}
+              className="form-control form-textarea"
+              placeholder="Type your message here..."
+            ></textarea>
+          </div>
+          <div className="space-y-1.5">
+            <label className="block text-sm font-bold text-gray-700">Upload PDF (optional)</label>
+            <input
+              type="file"
+              accept="application/pdf"
+              onChange={(e) => onDecisionLetterChange(e, 'request')}
+              className="form-control"
+            />
+            {requestInfoLetterFile && (
+              <p className="text-xs text-gray-500 font-medium">Selected: {requestInfoLetterFile.name}</p>
+            )}
           </div>
         </div>
+        </Modal>
       )}
 
       {showAcceptModal && (
-        <div className="fixed inset-0 bg-black/60 z-[100] backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white rounded-[24px] shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-6 pt-10 pb-6 text-center">
-              <div className="w-20 h-20 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-5 border-4 border-emerald-100/50 shadow-inner">
-                <CheckCircle2 className="w-10 h-10" />
-              </div>
-              <h3 className="text-2xl font-black text-gray-900 mb-3 tracking-tight">Accept Application?</h3>
-              <p className="text-sm text-gray-500 font-medium leading-relaxed bg-[#F6F8FB] p-4 rounded-xl border border-gray-100">
-                The applicant will receive the acceptance update immediately.
-              </p>
-            </div>
-            <div className="px-8 pb-8 space-y-2">
-              <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1 ml-1">Acceptance Note</label>
-              <textarea
-                value={acceptReason}
-                onChange={(e) => setAcceptReason(e.target.value)}
-                rows={4}
-                className="w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm font-medium bg-[#F6F8FB] px-4 py-3 text-gray-700 outline-none"
-                placeholder="Add acceptance note..."
-              ></textarea>
-              <div className="pt-2 space-y-1">
-                <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest ml-1">
-                  Acceptance Letter (PDF, optional)
-                </label>
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  onChange={(e) => onDecisionLetterChange(e, 'accept')}
-                  className="form-control"
-                />
-                {acceptLetterFile && (
-                  <p className="text-xs text-gray-500 font-medium px-1">Selected: {acceptLetterFile.name}</p>
-                )}
-              </div>
-            </div>
-            <div className="px-6 py-4 bg-[#F6F8FB]/80 flex justify-between gap-3 border-t border-gray-100 p-2">
-              <Button
-                variant="outline"
-                className="flex-1 font-bold py-3 hover:bg-gray-100"
-                onClick={() => {
-                  setShowAcceptModal(false);
-                  setAcceptReason('');
-                  setAcceptLetterFile(null);
-                }}
-              >
-                Go Back
-              </Button>
-              <Button
-                disabled={isUpdatingStatus}
-                className="flex-1 font-bold shadow-lg shadow-emerald-500/30 py-3 bg-emerald-600 hover:bg-emerald-700 ring-0 border-0 disabled:opacity-70"
-                onClick={async () => {
-                  await updateStatus('APPROVED', acceptReason || 'Accepted by admin', true, {
-                    decisionLetter: acceptLetterFile,
-                  });
-                  setShowAcceptModal(false);
-                  setAcceptReason('');
-                  setAcceptLetterFile(null);
-                }}
-              >
-                Confirm ACCEPT
-              </Button>
-            </div>
+        <Modal isOpen onClose={() => { setShowAcceptModal(false); setAcceptReason(''); setAcceptLetterFile(null); }} title="Accept application?" closeDisabled={isUpdatingStatus} description="The applicant will receive the acceptance update immediately."
+          footer={
+            <>
+          <Button
+            variant="outline"
+            className="flex-1 font-bold py-3 hover:bg-gray-100"
+            onClick={() => {
+              setShowAcceptModal(false);
+              setAcceptReason('');
+              setAcceptLetterFile(null);
+            }}
+          >
+            Go Back
+          </Button>
+          <Button
+            disabled={isUpdatingStatus}
+
+            onClick={async () => {
+              await updateStatus('APPROVED', acceptReason || 'Accepted by admin', true, {
+                decisionLetter: acceptLetterFile,
+              });
+              setShowAcceptModal(false);
+              setAcceptReason('');
+              setAcceptLetterFile(null);
+            }}
+          >
+            Confirm acceptance
+          </Button>
+            </>
+          }>
+        <div className="space-y-3">
+          <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1 ml-1">Acceptance Note</label>
+          <textarea
+            value={acceptReason}
+            onChange={(e) => setAcceptReason(e.target.value)}
+            rows={4}
+            className="w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm font-medium bg-[#F6F8FB] px-4 py-3 text-gray-700 outline-none"
+            placeholder="Add acceptance note..."
+          ></textarea>
+          <div className="pt-2 space-y-1">
+            <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest ml-1">
+              Acceptance Letter (PDF, optional)
+            </label>
+            <input
+              type="file"
+              accept="application/pdf"
+              onChange={(e) => onDecisionLetterChange(e, 'accept')}
+              className="form-control"
+            />
+            {acceptLetterFile && (
+              <p className="text-xs text-gray-500 font-medium px-1">Selected: {acceptLetterFile.name}</p>
+            )}
           </div>
         </div>
+        </Modal>
       )}
 
       {showRejectModal && (
-        <div className="fixed inset-0 bg-black/60 z-[100] backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white rounded-[24px] shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-6 pt-10 pb-6 text-center">
-              <div className="w-20 h-20 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-5 border-4 border-rose-100/50 shadow-inner">
-                <AlertTriangle className="w-10 h-10" />
-              </div>
-              <h3 className="text-2xl font-black text-gray-900 mb-3 tracking-tight">Reject Application?</h3>
-              <p className="text-sm text-gray-500 font-medium leading-relaxed bg-[#F6F8FB] p-4 rounded-xl border border-gray-100">
-                This action is irreversible and the applicant will be notified immediately.
-              </p>
-            </div>
-            <div className="px-8 pb-8 space-y-2">
-              <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1 ml-1">Rejection Reason</label>
-              <textarea
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-                rows={4}
-                className="w-full rounded-xl border-gray-300 shadow-sm focus:border-rose-500 focus:ring-rose-500 text-sm font-medium bg-[#F6F8FB] px-4 py-3 text-gray-700 outline-none"
-                placeholder="Add rejection reason..."
-              ></textarea>
-              <div className="pt-2 space-y-1">
-                <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest ml-1">
-                  Rejection Letter (PDF, optional)
-                </label>
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  onChange={(e) => onDecisionLetterChange(e, 'reject')}
-                  className="form-control"
-                />
-                {rejectLetterFile && (
-                  <p className="text-xs text-gray-500 font-medium px-1">Selected: {rejectLetterFile.name}</p>
-                )}
-              </div>
-            </div>
-            <div className="px-6 py-4 bg-[#F6F8FB]/80 flex justify-between gap-3 border-t border-gray-100 p-2">
-              <Button
-                variant="outline"
-                className="flex-1 font-bold py-3 hover:bg-gray-100"
-                onClick={() => {
-                  setShowRejectModal(false);
-                  setRejectReason('');
-                  setRejectLetterFile(null);
-                }}
-              >
-                Go Back
-              </Button>
-              <Button
-                disabled={isUpdatingStatus}
-                className="flex-1 font-bold shadow-lg shadow-rose-500/30 py-3 bg-rose-600 hover:bg-rose-700 ring-0 border-0 disabled:opacity-70"
-                onClick={async () => {
-                  await updateStatus('REJECTED', rejectReason || 'Rejected by admin', true, {
-                    decisionLetter: rejectLetterFile,
-                  });
-                  setShowRejectModal(false);
-                  setRejectReason('');
-                  setRejectLetterFile(null);
-                }}
-              >
-                Confirm REJECT
-              </Button>
-            </div>
+        <Modal isOpen onClose={() => { setShowRejectModal(false); setRejectReason(''); setRejectLetterFile(null); }} title="Reject application?" closeDisabled={isUpdatingStatus} description="This action is irreversible and the applicant will be notified immediately."
+          footer={
+            <>
+          <Button
+            variant="outline"
+            className="flex-1 font-bold py-3 hover:bg-gray-100"
+            onClick={() => {
+              setShowRejectModal(false);
+              setRejectReason('');
+              setRejectLetterFile(null);
+            }}
+          >
+            Go Back
+          </Button>
+          <Button
+            disabled={isUpdatingStatus}
+            variant="danger"
+            onClick={async () => {
+              await updateStatus('REJECTED', rejectReason || 'Rejected by admin', true, {
+                decisionLetter: rejectLetterFile,
+              });
+              setShowRejectModal(false);
+              setRejectReason('');
+              setRejectLetterFile(null);
+            }}
+          >
+            Confirm rejection
+          </Button>
+            </>
+          }>
+        <div className="space-y-3">
+          <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1 ml-1">Rejection Reason</label>
+          <textarea
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            rows={4}
+            className="w-full rounded-xl border-gray-300 shadow-sm focus:border-rose-500 focus:ring-rose-500 text-sm font-medium bg-[#F6F8FB] px-4 py-3 text-gray-700 outline-none"
+            placeholder="Add rejection reason..."
+          ></textarea>
+          <div className="pt-2 space-y-1">
+            <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest ml-1">
+              Rejection Letter (PDF, optional)
+            </label>
+            <input
+              type="file"
+              accept="application/pdf"
+              onChange={(e) => onDecisionLetterChange(e, 'reject')}
+              className="form-control"
+            />
+            {rejectLetterFile && (
+              <p className="text-xs text-gray-500 font-medium px-1">Selected: {rejectLetterFile.name}</p>
+            )}
           </div>
         </div>
+        </Modal>
       )}
     </div>
   );

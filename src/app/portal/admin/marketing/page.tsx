@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileText, Loader2, Megaphone, Search, Trash2, UploadCloud } from "lucide-react";
 
@@ -33,6 +34,7 @@ function formatDate(value: string) {
 }
 
 export default function AdminMarketingPage() {
+  const confirmAction = useConfirmAction();
   const [assets, setAssets] = useState<MarketingAsset[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +109,7 @@ export default function AdminMarketingPage() {
   };
 
   const remove = async (asset: MarketingAsset) => {
-    if (!window.confirm(`Delete "${asset.title}"? Agents will no longer see it.`)) return;
+    if (!(await confirmAction(`Delete "${asset.title}"? Agents will no longer see it.`, "Delete"))) return;
     setBusyId(asset.id);
     setError(null);
     try {

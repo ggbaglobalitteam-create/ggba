@@ -1,12 +1,15 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
+import { Modal } from "@/components/portal/Modal";
+
 import React, { useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/portal/Card';
 import { Table, TableRow, TableCell } from '@/components/portal/Table';
 import { StatusBadge } from '@/components/portal/StatusBadge';
 import { Button } from '@/components/portal/Button';
 import { Input } from '@/components/portal/Input';
-import { Search, Filter, Download, Trash2, UserCheck, X } from 'lucide-react';
+import { Search, Filter, Download, Trash2, UserCheck } from 'lucide-react';
 import Link from 'next/link';
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { formatAgentRef, formatApplicationRef } from '@/lib/displayId';
@@ -52,6 +55,7 @@ type AdminApplicationItem = {
 };
 
 export default function AdminApplicationsPage() {
+  const confirmAction = useConfirmAction();
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [purposeFilter, setPurposeFilter] = useState('all');
@@ -191,7 +195,7 @@ export default function AdminApplicationsPage() {
     };
 
     const handleRemoveApplication = async (applicationId: string) => {
-        if (!window.confirm('Remove this application? Use this only for inactive/discarded records.')) return;
+        if (!(await confirmAction('Remove this application? Use this only for inactive/discarded records.', "Remove application"))) return;
         setRemovingId(applicationId);
         try {
             const res = await fetch(`/api/applications/${encodeURIComponent(applicationId)}`, { method: 'DELETE' });
@@ -449,42 +453,22 @@ export default function AdminApplicationsPage() {
 
             {/* Bulk Assign Selected Applications Modal */}
             {assignModalOpen && selectedIds.length > 0 && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-                    <div className="w-full max-w-xl rounded-2xl bg-white shadow-2xl border border-gray-200 overflow-hidden">
-                        <div className="bg-[#0F1B2D] px-5 py-4 text-white flex items-center justify-between border-b-2 border-[#C6A96A]">
-                            <div>
-                                <h2 className="text-base font-bold">
-                                    Assign {selectedIds.length} Selected Application{selectedIds.length === 1 ? '' : 's'}
-                                </h2>
-                                <p className="text-xs text-slate-300 mt-0.5">
-                                    Assignee receives in-app notification, email, and WhatsApp alert.
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setAssignModalOpen(false)}
-                                className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
-                                aria-label="Close assign modal"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
-                        <div className="p-5">
-                            <AssignmentComposer
-                                applicationIds={selectedIds}
-                                onAssigned={() => {
-                                    const count = selectedIds.length;
-                                    setAssignModalOpen(false);
-                                    setSelectedIds([]);
-                                    setAssignNotice(
-                                        `Assigned ${count} application${count === 1 ? '' : 's'} and notified assignee(s).`
-                                    );
-                                }}
-                                onCancel={() => setAssignModalOpen(false)}
-                            />
-                        </div>
-                    </div>
-                </div>
+                <Modal isOpen onClose={() => setAssignModalOpen(false)}
+                    title={`Assign ${selectedIds.length} selected application${selectedIds.length === 1 ? '' : 's'}`}
+                    description="Assignees receive an in-app notification, email, and WhatsApp alert.">
+                    <AssignmentComposer
+                        applicationIds={selectedIds}
+                        onAssigned={() => {
+                            const count = selectedIds.length;
+                            setAssignModalOpen(false);
+                            setSelectedIds([]);
+                            setAssignNotice(
+                                `Assigned ${count} application${count === 1 ? '' : 's'} and notified assignee(s).`
+                            );
+                        }}
+                        onCancel={() => setAssignModalOpen(false)}
+                    />
+                </Modal>
             )}
         </div>
     );

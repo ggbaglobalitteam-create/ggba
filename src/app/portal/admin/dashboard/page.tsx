@@ -4,10 +4,12 @@ import React, { useEffect, useState } from 'react';
 import { Card } from '@/components/portal/Card';
 import { StatusBadge } from '@/components/portal/StatusBadge';
 import { Button } from '@/components/portal/Button';
-import { FileStack, Clock, TrendingUp, Users, ArrowUpRight, Bell, Globe } from 'lucide-react';
+import { FileStack, Clock, TrendingUp, Users, Bell, Globe } from 'lucide-react';
 import Link from 'next/link';
 import { Table, TableRow, TableCell } from '@/components/portal/Table';
 import TutorialPlacement from '@/components/tutorials/TutorialPlacement';
+import { formatApplicationRef } from '@/lib/displayId';
+import { NOTIFICATIONS_READ_EVENT, type NotificationsReadDetail } from '@/lib/notificationEvents';
 
 type AdminStats = {
     totalApplications: number;
@@ -63,7 +65,12 @@ export default function AdminDashboard() {
                 setActivityCount(notifJson.unreadCount);
             }
         }
-        load();
+        const handleNotificationsRead = (event: Event) => {
+            setActivityCount((event as CustomEvent<NotificationsReadDetail>).detail.unreadCount);
+        };
+        window.addEventListener(NOTIFICATIONS_READ_EVENT, handleNotificationsRead);
+        void load();
+        return () => window.removeEventListener(NOTIFICATIONS_READ_EVENT, handleNotificationsRead);
     }, []);
 
     const stats = [
@@ -99,22 +106,18 @@ export default function AdminDashboard() {
 
             <TutorialPlacement placement="DASHBOARD" max={2} />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 gap-3 min-[375px]:grid-cols-2 xl:grid-cols-5">
                 {stats.map((stat, idx) => {
                     const cardContent = (
-                        <Card key={idx} className={`p-6 border-0 shadow-sm ring-1 ring-gray-200/50 hover:shadow-md transition-all group ${stat.href ? 'cursor-pointer hover:ring-blue-300' : 'cursor-default'}`}>
-                            <div className="flex items-center justify-between mb-4">
+                        <Card key={idx} className={`h-full p-4 shadow-sm ring-1 ring-gray-200/50 hover:shadow-md transition-all group ${stat.href ? 'cursor-pointer hover:ring-blue-300' : 'cursor-default'}`}>
+                            <div className="mb-2 flex items-center justify-between gap-2">
                                 <div className={`w-12 h-12 rounded-xl ${stat.bg} flex items-center justify-center group-hover:scale-110 transition-transform`}>
                                     {stat.icon}
                                 </div>
-                                <span className={`text-[11px] font-bold flex items-center px-2 py-0.5 rounded-md border uppercase tracking-widest shadow-sm ${
-                                    stat.badge ? 'text-blue-700 bg-blue-50 border-blue-200' : 'text-[#2E8B57] bg-[#2E8B57]/10 border-[#2E8B57]/20'
-                                }`}>
-                                    <ArrowUpRight className="w-3 h-3 mr-0.5" /> {stat.badge || '8%'}
-                                </span>
+                                {stat.badge && <span className="rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-800">{stat.badge}</span>}
                             </div>
-                            <h3 className="text-3xl font-black text-gray-900 mb-1 tracking-tight">{stat.value}</h3>
-                            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mt-1">{stat.label}</p>
+                            <h3 className="ui-wrap text-2xl font-bold text-ggba-navy">{stat.value}</h3>
+                            <p className="mt-1 text-sm font-medium text-ggba-muted">{stat.label}</p>
                         </Card>
                     );
                     return stat.href ? (
@@ -150,7 +153,7 @@ export default function AdminDashboard() {
                                 const statusLabel = (app.status || '').toString().replace(/_/g, ' ');
                                 return (
                                     <TableRow key={app.id}>
-                                        <TableCell className="font-bold text-gray-900 text-xs tracking-wider">{app.id}</TableCell>
+                                        <TableCell className="font-bold text-gray-900 text-xs tracking-wider">{formatApplicationRef(app.id)}</TableCell>
                                         <TableCell>
                                             <div className="font-bold text-gray-900">{applicantName}</div>
                                             <div className="text-xs text-gray-500 mt-0.5 font-medium">{app.purpose} Visa</div>

@@ -1,42 +1,21 @@
-import React from 'react';
+import React from "react";
+
+const families = {
+    success: { labels: ["accepted", "approved", "active", "completed", "confirmed", "delivered", "published", "success", "verified"], color: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+    warning: { labels: ["pending", "requires info", "requires information", "queued", "unpaid"], color: "border-amber-200 bg-amber-50 text-amber-900" },
+    info: { labels: ["under review", "in progress", "processing", "submitted"], color: "border-blue-200 bg-blue-50 text-blue-800" },
+    danger: { labels: ["rejected", "failed", "revoked", "expired"], color: "border-rose-200 bg-rose-50 text-rose-800" },
+};
 
 export function StatusBadge({ status }: { status: string }) {
-    let colorClass = 'bg-gray-100 text-gray-800 border-gray-200';
-    let dotClass = 'bg-gray-400';
-
-    const normalized = status.toLowerCase().replace(/_/g, ' ').trim();
-
-    switch (normalized) {
-        case 'pending':
-            colorClass = 'bg-[#D4A857]/10 text-[#D4A857] border-[#D4A857]/30';
-            dotClass = 'bg-[#D4A857]';
-            break;
-        case 'under review':
-            colorClass = 'bg-[#3B82F6]/10 text-[#3B82F6] border-[#3B82F6]/30';
-            dotClass = 'bg-[#3B82F6]';
-            break;
-        case 'requires info':
-            colorClass = 'bg-amber-50 text-amber-700 border-amber-200';
-            dotClass = 'bg-amber-500';
-            break;
-        case 'accepted':
-        case 'success':
-        case 'active':
-            colorClass = 'bg-[#2E8B57]/10 text-[#2E8B57] border-[#2E8B57]/30';
-            dotClass = 'bg-[#2E8B57]';
-            break;
-        case 'rejected':
-        case 'failed':
-        case 'inactive':
-            colorClass = 'bg-[#C44545]/10 text-[#C44545] border-[#C44545]/30';
-            dotClass = 'bg-[#C44545]';
-            break;
-    }
-
+    const readable = status?.trim().replace(/_/g, " ") || "Unavailable";
+    const normalized = readable.toLowerCase();
+    const label = readable === readable.toUpperCase() ? normalized.replace(/^./, (letter) => letter.toUpperCase()) : readable;
+    const tone = Object.values(families).find(({ labels }) => labels.includes(normalized));
     return (
-        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${colorClass} tracking-wide`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${dotClass}`}></span>
-            {status}
+        <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-tight ${tone?.color ?? "border-slate-200 bg-slate-50 text-slate-700"}`}>
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+            <span className="ui-wrap">{label}</span>
         </span>
     );
 }

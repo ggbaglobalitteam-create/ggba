@@ -10,8 +10,13 @@ import RegistrationNotice from '@/components/layout/RegistrationNotice';
 import PortalAiAssistant from '@/components/ai/PortalAiAssistant';
 import { agentDocumentUploadPath, PENDING_WORK_REMINDER_TITLE } from '@/lib/reminders/links';
 
+import { Modal } from './Modal';
+import { Button } from './Button';
+import { NotificationCard } from './NotificationCard';
+import { ListSkeleton, PageState } from './PageState';
 import PortalSidebar, { type NavItem } from './PortalSidebar';
 import { PORTAL_SIDEBAR_PREFERENCE } from '@/lib/portalSidebar';
+import { NOTIFICATIONS_READ_EVENT, notifyNotificationsRead, type NotificationsReadDetail } from '@/lib/notificationEvents';
 
 export type { NavItem } from './PortalSidebar';
 
@@ -35,6 +40,9 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
     const drawer = useRef<HTMLDialogElement>(null);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+    const [notificationsLoading, setNotificationsLoading] = useState(true);
+    const [notificationsError, setNotificationsError] = useState(false);
+    const [notificationReadError, setNotificationReadError] = useState(false);
     const [notifications, setNotifications] = useState<DashboardNotification[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const previousUnreadCountRef = useRef(0);
@@ -42,6 +50,7 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
     const { logout, role } = useRole();
     const { data: session } = useSession();
     const sessionUserId = (session?.user as { id?: string } | undefined)?.id;
+    const hasWelcomeModal = pathname.startsWith('/portal/admin');
     const [profileAvatar, setProfileAvatar] = useState<string | null | undefined>(undefined);
     const [profileName, setProfileName] = useState<string | undefined>(undefined);
 
@@ -73,6 +82,8 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
             const json = await res?.json().catch(() => null);
             const items = Array.isArray(json?.items) ? json.items : [];
             if (!active) return;
+            setNotificationsLoading(false);
+            setNotificationsError(!res?.ok);
 
             const nextUnreadCount = Number(json?.unreadCount || 0);
             setNotifications(items);
@@ -82,7 +93,7 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
             const highlightKey = `ggba_notifications_highlighted_${userId}`;
             const hasHighlightedThisSession = typeof window !== 'undefined' && window.sessionStorage.getItem(highlightKey) === '1';
 
-            if (nextUnreadCount > 0 && (!hasHighlightedThisSession || nextUnreadCount > previousUnreadCountRef.current)) {
+            if (!hasWelcomeModal && nextUnreadCount > 0 && (!hasHighlightedThisSession || nextUnreadCount > previousUnreadCountRef.current)) {
                 setIsNotificationsOpen(true);
                 if (typeof window !== 'undefined') {
                     window.sessionStorage.setItem(highlightKey, '1');
@@ -91,12 +102,24 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
 
             previousUnreadCountRef.current = nextUnreadCount;
         }
+
+        function handleNotificationsRead(event: Event) {
+            const { id, unreadCount } = (event as CustomEvent<NotificationsReadDetail>).detail;
+            previousUnreadCountRef.current = unreadCount;
+            setUnreadCount(unreadCount);
+            setNotifications((items) => items.map((item) =>
+                !id || item.id === id ? { ...item, isRead: true } : item,
+            ));
+        }
+
+        window.addEventListener(NOTIFICATIONS_READ_EVENT, handleNotificationsRead);
         void loadNotifications();
 
         return () => {
             active = false;
+            window.removeEventListener(NOTIFICATIONS_READ_EVENT, handleNotificationsRead);
         };
-    }, [session?.user]);
+    }, [hasWelcomeModal, session?.user]);
 
     useEffect(() => {
         if (!sessionUserId) {
@@ -171,18 +194,22 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
 
     const markAllRead = async () => {
         if (unreadCount <= 0) return;
+        setNotificationReadError(false);
         const res = await fetch('/api/notifications', {
             method: 'PATCH',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ action: 'MARK_ALL_READ' }),
         }).catch(() => null);
         const json = await res?.json().catch(() => null);
-        setUnreadCount(Number(json?.unreadCount || 0));
-        setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
+        if (!res?.ok || typeof json?.unreadCount !== 'number') {
+            setNotificationReadError(true);
+            return;
+        }
+        notifyNotificationsRead({ unreadCount: json.unreadCount });
     };
 
     return (
-        <div className="h-screen bg-[#F6F8FB] flex overflow-hidden">
+        <div className="flex h-dvh min-w-0 overflow-hidden bg-ggba-canvas">
             <PortalAiAssistant />
             <aside className="portal-sidebar-desktop hidden shrink-0 flex-col border-r border-gray-200 bg-white lg:flex">
                 <PortalSidebar navigation={navigation} roleTitle={roleTitle} pathname={pathname}
@@ -204,7 +231,7 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
             {/* Main Content Area */}
             <div className="flex-1 flex flex-col min-w-0">
                 {/* Top Navbar */}
-                <header className="h-[88px] bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-8">
+                <header className="flex min-h-[4.25rem] shrink-0 items-center justify-between gap-2 border-b border-ggba-border bg-white px-3 sm:px-5 lg:min-h-[88px] lg:px-8">
                     <div className="flex items-center">
                         <button
                             type="button"
@@ -215,7 +242,7 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                                 drawer.current?.showModal();
                                 setDrawerOpen(Boolean(drawer.current?.open));
                             }}
-                            className="lg:hidden p-2 -ml-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg mr-4 transition-colors"
+                            className="mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ggba-muted transition-colors hover:bg-ggba-canvas lg:hidden"
                         >
                             <Menu className="w-6 h-6" />
                         </button>
@@ -225,8 +252,9 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                         <div className="relative">
                             <button
                                 onClick={() => setIsNotificationsOpen((prev) => !prev)}
-                                className="relative text-gray-500 hover:text-[#C6A96A] p-2 rounded-full hover:bg-gray-100 transition-colors"
-                                title="Notifications"
+                                className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-ggba-muted transition-colors hover:bg-ggba-canvas hover:text-ggba-navy"
+                                type="button" aria-haspopup="dialog" aria-expanded={isNotificationsOpen}
+                                aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
                             >
                                 <Bell className="w-5 h-5" />
                                 {unreadCount > 0 && (
@@ -235,53 +263,39 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                                     </span>
                                 )}
                             </button>
-                            {isNotificationsOpen && (
-                                <div className="absolute right-0 mt-2 w-[360px] max-w-[90vw] bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden">
-                                    <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
-                                        <p className="text-sm font-semibold text-gray-900">Notifications</p>
-                                        <div className="flex items-center gap-2.5">
-                                            {role === 'admin' && (
-                                                <button
-                                                    onClick={() => {
-                                                        setIsNotificationsOpen(false);
-                                                        if (typeof window !== 'undefined') {
-                                                            window.dispatchEvent(new CustomEvent('ggba:open-admin-activity-modal'));
-                                                        }
-                                                    }}
-                                                    className="text-xs font-semibold text-[#0F1B2D] hover:text-[#C6A96A] transition-colors"
-                                                >
-                                                    Open Popup ↗
-                                                </button>
-                                            )}
-                                            <button
-                                                onClick={() => void markAllRead()}
-                                                className="text-xs font-semibold text-[#C6A96A] hover:text-[#0F1B2D] transition-colors"
-                                            >
-                                                Mark all read
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div className="max-h-80 overflow-y-auto">
-                                        {notifications.length === 0 && (
-                                            <p className="px-4 py-5 text-sm text-gray-500">No notifications yet.</p>
-                                        )}
-                                        {notifications.map((item) => (
-                                            <Link
-                                                key={item.id}
-                                                href={notificationHref(item)}
-                                                onClick={() => setIsNotificationsOpen(false)}
-                                                className={`block px-4 py-3 border-b border-gray-100 hover:bg-[#F6F8FB] transition-colors ${item.isRead ? 'bg-white' : 'bg-amber-50/40'}`}
-                                            >
-                                                <p className="text-sm font-semibold text-gray-900">{item.title}</p>
-                                                {item.body && <p className="text-xs text-gray-600 mt-1">{item.body}</p>}
-                                                <p className="text-[11px] text-gray-400 mt-1.5">{new Date(item.createdAt).toLocaleString()}</p>
-                                            </Link>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
+                            <Modal isOpen={isNotificationsOpen} onClose={() => {
+                                setNotificationReadError(false);
+                                setIsNotificationsOpen(false);
+                            }}
+                                title="Notifications" description={`${unreadCount} unread`} size="lg" mobileFullScreen
+                                bodyClassName="bg-ggba-canvas"
+                                footer={
+                                    <>
+                                        {notificationReadError && <p role="alert" className="w-full text-sm text-red-700">Could not update the read status. Try again.</p>}
+                                        {role === 'admin' && <Button type="button" size="sm" variant="outline" onClick={() => {
+                                            setIsNotificationsOpen(false);
+                                            window.dispatchEvent(new CustomEvent('ggba:open-admin-activity-modal'));
+                                        }}>Open activity center</Button>}
+                                        <Button type="button" size="sm" variant="outline" disabled={!unreadCount} onClick={() => void markAllRead()}>Mark all as read</Button>
+                                        <Button type="button" size="sm" onClick={() => setIsNotificationsOpen(false)}>Continue to portal</Button>
+                                    </>
+                                }>
+                                {notificationsLoading ? <ListSkeleton label="Loading notifications" /> :
+                                    notificationsError ? <PageState tone="error" title="Notifications could not be loaded" /> :
+                                    notifications.length === 0 ? <PageState title="No notifications yet" /> :
+                                    <div className="grid gap-2.5">
+                                        {notifications.map((item) => {
+                                            const date = new Date(item.createdAt);
+                                            return <NotificationCard key={item.id} title={item.title} body={item.body} unread={!item.isRead}
+                                                timestamp={Number.isNaN(date.getTime()) ? 'Date unavailable' : <time dateTime={item.createdAt}>{date.toLocaleString()}</time>}
+                                                actions={<Link href={notificationHref(item)} onClick={() => setIsNotificationsOpen(false)}
+                                                    className="inline-flex min-h-10 items-center rounded-md px-2 text-sm font-semibold text-ggba-navy underline sm:min-h-9"
+                                                    aria-label={`Open ${item.title}`}>Open</Link>} />;
+                                        })}
+                                    </div>}
+                            </Modal>
                         </div>
-                        <div className="flex items-center gap-2 sm:gap-4 pl-4 border-l border-[#E5EAF2]">
+                        <div className="flex min-w-0 items-center gap-1 border-l border-ggba-border pl-2 sm:gap-3 sm:pl-4">
                             <Link
                                 href={
                                     role === 'admin'
@@ -301,7 +315,7 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                                     )}
                                 </div>
                                 <div className="hidden md:block">
-                                    <p className="text-sm font-semibold text-[#1C2430] leading-none mb-1 group-hover:text-[#C6A96A] transition-colors mt-1">{displayName}</p>
+                                    <p className="max-w-40 truncate text-sm font-semibold text-ggba-navy" title={displayName}>{displayName}</p>
                                     <p className="text-[11px] font-medium text-[#6B7280] uppercase tracking-widest">{role || 'GUEST'}</p>
                                 </div>
                             </Link>
@@ -319,8 +333,8 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                 </header>
 
                 {/* Page Content */}
-                <main className="flex-1 overflow-y-auto p-4 lg:p-8 bg-[#F6F8FB]">
-                    <div className="portal-shell-content mx-auto w-full max-w-6xl pb-8">
+                <main className="portal-shell-content min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain bg-ggba-canvas px-3 py-4 sm:px-5 lg:p-8">
+                    <div className="mx-auto w-full min-w-0 max-w-screen-2xl pb-16">
                         {unreadCount > 0 && (
                             <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                                 <div>
@@ -331,7 +345,7 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                                         Recent application, status, message, and workflow updates are waiting in your notification panel.
                                     </p>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
                                     <button
                                         onClick={() => setIsNotificationsOpen(true)}
                                         className="rounded-lg bg-[#0F1B2D] px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1b2a42]"
@@ -352,7 +366,7 @@ export function PortalDashboardLayout({ children, navigation, roleTitle }: Porta
                 </main>
 
                 {/* Regulatory disclosure */}
-                <footer className="shrink-0 border-t border-[#E5EAF2] bg-white px-4 py-4 lg:px-8">
+                <footer className="shrink-0 border-t border-ggba-border bg-white px-3 py-2 sm:px-5 lg:px-8">
                     <RegistrationNotice className="text-[#6B7280]" />
                 </footer>
             </div>

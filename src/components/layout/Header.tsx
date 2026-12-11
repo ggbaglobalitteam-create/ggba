@@ -3,9 +3,11 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, ChevronDown, GraduationCap, Users } from "lucide-react";
+import { Menu, ChevronDown, GraduationCap, Users } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import HeaderWidgets from "@/components/layout/HeaderWidgets";
+import { Modal } from "@/components/portal/Modal";
+import { isPortalShellRoute } from "@/lib/portalRoutes";
 
 export default function Header() {
     const [isScrolled, setIsScrolled] = useState(false);
@@ -40,7 +42,7 @@ export default function Header() {
         { name: "Contact Us", href: "/pages/contact" },
     ];
 
-    const isDashboardRoute = pathname?.startsWith('/portal/applicant') || pathname?.startsWith('/portal/agent') || pathname?.startsWith('/portal/admin');
+    const isDashboardRoute = isPortalShellRoute(pathname);
     const isCertificateRoute = pathname?.startsWith('/certificate/agent');
     const userRole = String((session?.user as { role?: string } | undefined)?.role || "").toLowerCase();
     const isKnownRole = userRole === "applicant" || userRole === "agent" || userRole === "admin";
@@ -63,21 +65,22 @@ export default function Header() {
             className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "bg-[#0F1B2D] shadow-md py-4 lg:py-2" : "bg-[#0F1B2D] py-6 lg:py-2.5 shadow-sm"
                 }`}
         >
-            <div className="container mx-auto px-6 max-w-[1400px] flex items-center justify-between">
+            <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
                 <Link href="/" className="flex items-center gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/images/logo.png" alt="GGBA Global" className="h-[40px] w-auto relative z-10" />
                 </Link>
 
                 {/* Desktop Nav */}
-                <div className="hidden lg:flex items-center gap-8">
-                    <nav className="flex items-center gap-6">
+                <div className="hidden lg:flex min-w-0 items-center gap-3 xl:gap-8">
+                    <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-x-3 gap-y-1 xl:gap-x-6">
                         {navLinks.map((link) => {
                             const isActive = pathname === link.href || (pathname?.startsWith(link.href) && link.href !== '/');
                             return (
                                 <Link
                                     key={link.name}
                                     href={link.href}
+                                    aria-current={isActive ? "page" : undefined}
                                     className={`text-sm font-semibold transition-colors hover:text-white ${isActive ? 'text-[#C6A96A]' : 'text-gray-300'}`}
                                 >
                                     {link.name}
@@ -113,6 +116,8 @@ export default function Header() {
 
                             <div className="relative">
                                 <button
+                                    type="button"
+                                    aria-expanded={isRegisterDropdownOpen}
                                     onClick={() => setIsRegisterDropdownOpen(!isRegisterDropdownOpen)}
                                     className="text-sm font-semibold bg-[#C6A96A] text-white px-5 py-2.5 rounded-full hover:bg-[#B8954F] transition-all shadow-sm flex items-center gap-2"
                                 >
@@ -144,25 +149,30 @@ export default function Header() {
 
                 {/* Mobile Toggle */}
                 <button
-                    className="lg:hidden p-2"
+                    type="button"
+                    aria-label="Open main navigation"
+                    aria-haspopup="dialog"
+                    aria-expanded={isMobileMenuOpen}
+                    className="grid h-11 w-11 place-items-center rounded-lg text-white hover:bg-white/10 lg:hidden"
                     onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 >
-                    {isMobileMenuOpen ? <X className="text-white" /> : <Menu className="text-white" />}
+                    <Menu aria-hidden="true" />
                 </button>
             </div>
 
             <HeaderWidgets />
 
             {/* Mobile Nav */}
-            {isMobileMenuOpen && (
-                <div className="lg:hidden absolute top-full left-0 right-0 bg-white border-t border-gray-100 shadow-xl pb-4 flex flex-col">
-                    <div className="flex flex-col py-2">
+            <Modal isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} title="Main navigation" size="sm">
+                <div className="flex flex-col">
+                    <nav aria-label="Main navigation" className="flex flex-col">
                         {navLinks.map((link) => {
                             const isActive = pathname === link.href || (pathname?.startsWith(link.href) && link.href !== '/');
                             return (
                                 <Link
                                     key={link.name}
                                     href={link.href}
+                                    aria-current={isActive ? "page" : undefined}
                                     className={`font-medium px-6 py-3 border-b border-gray-50 hover:bg-[#F6F8FB] hover:text-[#C6A96A] transition-colors ${isActive ? 'text-[#C6A96A] bg-blue-50/50' : 'text-gray-800'}`}
                                     onClick={() => setIsMobileMenuOpen(false)}
                                 >
@@ -170,10 +180,10 @@ export default function Header() {
                                 </Link>
                             )
                         })}
-                    </div>
+                    </nav>
                     {isAuthenticated ? (
                         <div className="px-6 py-4 flex flex-col gap-3 bg-[#F6F8FB]/50 mt-2">
-                            <div className="text-sm font-semibold text-gray-700">Signed in as {displayName}</div>
+                            <div className="ui-wrap text-sm font-semibold text-gray-700">Signed in as {displayName}</div>
                             <Link href={portalRoute} onClick={() => setIsMobileMenuOpen(false)} className="text-center text-sm font-bold text-gray-800 border border-gray-300 py-3 rounded-xl hover:bg-white hover:border-gray-400 transition-all shadow-sm">
                                 Go to Dashboard
                             </Link>
@@ -203,7 +213,7 @@ export default function Header() {
                         </div>
                     )}
                 </div>
-            )}
+            </Modal>
         </header>
     );
 }

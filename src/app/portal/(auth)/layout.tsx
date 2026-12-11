@@ -5,24 +5,24 @@ import RegistrationNotice from '@/components/layout/RegistrationNotice';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
     return (
-        <div className="h-screen w-full bg-[#FAFBFF] relative overflow-hidden flex font-sans">
+        <div className="min-h-dvh w-full bg-ggba-canvas flex font-sans">
             {/* Main Content Area */}
-            <div className="flex w-full h-full relative z-10">
+            <div className="grid w-full min-w-0 lg:grid-cols-2">
                 {/* Left side - Auth Form */}
-                <div className="w-full lg:w-1/2 h-full flex flex-col justify-center px-6 sm:px-12 lg:px-20 pt-4 pb-20 relative">
+                <div className="flex min-w-0 flex-col justify-center px-3 py-4 sm:px-8 lg:px-12">
                     {/* Content */}
-                    <div className="max-w-xl w-full mx-auto md:ml-0 lg:ml-8 xl:ml-20 relative z-10 overflow-y-auto max-h-screen py-8">
+                    <div className="mx-auto w-full min-w-0 max-w-xl py-4">
                         {children}
                     </div>
 
                     {/* Regulatory disclosure */}
-                    <div className="absolute inset-x-0 bottom-0 z-10 px-6 sm:px-12 lg:px-20 pb-5">
+                    <div className="mt-2 px-2 pb-2">
                         <RegistrationNotice className="text-[#6B7280]" />
                     </div>
                 </div>
 
                 {/* Right side - Image with Branding Overlay */}
-                <div className="hidden lg:block lg:w-1/2 relative bg-[#0F1B2D]">
+                <div className="relative hidden bg-ggba-navy lg:block">
                     <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/images/hero-1.jpg')" }}>
                         <div className="absolute inset-0 bg-gradient-to-br from-[#0F1B2D]/80 via-[#0F1B2D]/40 to-transparent mix-blend-multiply"></div>
                         <div className="absolute inset-0 bg-black/10"></div>

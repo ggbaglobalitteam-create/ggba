@@ -1,7 +1,9 @@
 "use client";
 
+import { Modal } from "@/components/portal/Modal";
+
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Instagram, Play, X } from "lucide-react";
+import { ArrowUpRight, Instagram, Play } from "lucide-react";
 
 import type { InstagramFeedItem } from "@/lib/instagramFeed";
 
@@ -120,14 +122,6 @@ function FeedModal({ item, onClose }: { item: InstagramFeedItem; onClose: () => 
   const holderRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
-  useEffect(() => {
     let active = true;
     setHtml(null);
     setIsLoading(true);
@@ -168,55 +162,30 @@ function FeedModal({ item, onClose }: { item: InstagramFeedItem; onClose: () => 
   }, [html]);
 
   return (
-    <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-label={item.caption || "GGBA Global Instagram post"}
-      onClick={onClose}
-    >
-      <div className="relative w-full max-w-[620px]" onClick={(event) => event.stopPropagation()}>
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute -top-11 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-amber-500"
-          aria-label="Close post"
-        >
-          <X size={18} />
-        </button>
-
-        <div className="max-h-[76vh] overflow-y-auto rounded-2xl bg-white p-3 shadow-2xl sm:p-5">
-          {isLoading ? (
-            <div className="mx-auto aspect-[4/5] w-full max-w-[540px] animate-pulse rounded-xl bg-slate-100" />
-          ) : html ? (
-            <div ref={holderRef} className="mx-auto flex max-w-[540px] justify-center" dangerouslySetInnerHTML={{ __html: html }} />
-          ) : (
-            <iframe
-              src={item.embedUrl}
-              title="Instagram post from @ggba_global"
-              className="mx-auto h-[70vh] w-full max-w-[540px] rounded-xl border-0"
-              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-              loading="eager"
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-          )}
-        </div>
-
-        <div className="mt-4 flex flex-col gap-3 text-white sm:flex-row sm:items-center sm:justify-between">
-          <p className="line-clamp-2 text-sm text-white/80">
-            {item.caption || "Moments from GGBA Global"}
-          </p>
-          <a
-            href={item.permalink}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex flex-shrink-0 items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors hover:border-amber-400 hover:text-amber-300"
-          >
-            <Instagram size={13} /> View on Instagram
-          </a>
-        </div>
-      </div>
-    </div>
+    <Modal isOpen onClose={onClose} size="lg" mobileFullScreen
+      title="GGBA Global on Instagram"
+      footer={
+        <a href={item.permalink} target="_blank" rel="noreferrer"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ggba-navy underline">
+          <Instagram aria-hidden="true" size={16} /> View on Instagram
+        </a>
+      }>
+      {isLoading ? (
+        <div className="mx-auto aspect-[4/5] w-full max-w-[540px] animate-pulse rounded-xl bg-slate-100" />
+      ) : html ? (
+        <div ref={holderRef} className="ui-social-embed mx-auto flex w-full max-w-[540px] justify-center" dangerouslySetInnerHTML={{ __html: html }} />
+      ) : (
+        <iframe
+          src={item.embedUrl}
+          title="Instagram post from @ggba_global"
+          className="mx-auto h-[70vh] w-full max-w-[540px] rounded-xl border-0"
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          loading="eager"
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      )}
+      <p className="mt-4 text-sm text-ggba-muted">{item.caption || "Moments from GGBA Global"}</p>
+    </Modal>
   );
 }
 

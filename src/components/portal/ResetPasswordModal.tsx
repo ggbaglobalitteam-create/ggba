@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/portal/Modal";
+
 import { useState } from "react";
 import { Button } from "@/components/portal/Button";
 
@@ -58,20 +60,18 @@ export function ResetPasswordModal({ isOpen, onClose, user, onSuccess }: ResetPa
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
-      <section role="dialog" aria-modal="true" aria-labelledby="reset-title"
-        onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}
-        className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl">
-        <h2 id="reset-title" className="text-lg font-bold">Reset agent password</h2>
-        <p className="text-sm text-gray-600">Send a password reset link to {user.email}.</p>
-        {feedback && <p role={feedback.type === "error" ? "alert" : "status"}>{feedback.message}</p>}
-        <div className="flex justify-end gap-3">
-          <button autoFocus type="button" onClick={() => { setFeedback(null); onClose(); }}>Close</button>
-          <Button disabled={loading || feedback?.type === "success"} onClick={handleSendResetLink}>
-            {loading ? "Sending…" : "Send reset link"}
-          </Button>
-        </div>
-      </section>
-    </div>
+    <Modal isOpen size="sm"
+      title="Reset agent password" description={`Send a password reset link to ${user.email}.`}
+      onClose={() => { setFeedback(null); onClose(); }}
+      closeDisabled={loading}
+      footer={
+        <Button type="button" isLoading={loading} disabled={feedback?.type === "success"} onClick={handleSendResetLink}>
+          Send reset link
+        </Button>
+      }>
+      {feedback && (
+        <p className="text-sm" role={feedback.type === "error" ? "alert" : "status"}>{feedback.message}</p>
+      )}
+    </Modal>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/portal/Button";
@@ -171,6 +172,7 @@ function toCatalog(body: unknown): CatalogItem[] {
 }
 
 export default function AdminFormConfigsPage() {
+  const confirmAction = useConfirmAction();
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [selectedKey, setSelectedKey] = useState("");
   const [configObj, setConfigObj] = useState<VisaConfig | null>(null);
@@ -479,8 +481,9 @@ export default function AdminFormConfigsPage() {
     const label = selectedMeta
       ? `${selectedMeta.country} / ${selectedMeta.purpose}`
       : selectedKey;
-    const confirmed = window.confirm(
-      `Delete "${label}" from the dropdown catalog? This will hide it for applicants and agents.`
+    const confirmed = await confirmAction(
+      `Delete "${label}" from the dropdown catalog? This will hide it for applicants and agents.`,
+      "Delete",
     );
     if (!confirmed) return;
 

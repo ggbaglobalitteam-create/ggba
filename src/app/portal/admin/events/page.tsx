@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Globe, ImagePlus, Loader2, MapPin, Pencil, Trash2, X } from "lucide-react";
 
@@ -73,6 +74,7 @@ function formatWhen(event: GlobalEventItem) {
 }
 
 export default function AdminEventsPage() {
+  const confirmAction = useConfirmAction();
   const [events, setEvents] = useState<GlobalEventItem[]>([]);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -181,7 +183,7 @@ export default function AdminEventsPage() {
   };
 
   const remove = async (event: GlobalEventItem) => {
-    if (!window.confirm(`Delete "${event.title}"? This cannot be undone.`)) return;
+    if (!(await confirmAction(`Delete "${event.title}"? This cannot be undone.`, "Delete"))) return;
     setBusyId(event.id);
     setError(null);
     try {

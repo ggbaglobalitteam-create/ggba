@@ -1,5 +1,7 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
+import { TableScroll } from "@/components/portal/Table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
@@ -173,6 +175,7 @@ function placeholders(body: string) {
 }
 
 export default function AdminWhatsAppPage() {
+  const confirmAction = useConfirmAction();
   const [activeTab, setActiveTab] = useState<TabType>("compose");
   const [templates, setTemplates] = useState<WhatsAppTemplateRecord[]>([]);
   const [config, setConfig] = useState<Config>();
@@ -416,13 +419,14 @@ export default function AdminWhatsAppPage() {
     });
   }
 
-  function deleteTemplate(template: WhatsAppTemplateRecord) {
+  async function deleteTemplate(template: WhatsAppTemplateRecord) {
     if (
-      !window.confirm(
+      !(await confirmAction(
         `Delete the local template “${template.name}”?${
           template.metaTemplateId ? " The copy at Meta is kept." : ""
-        }`
-      )
+        }`,
+        "Delete template",
+      ))
     ) {
       return;
     }
@@ -508,7 +512,7 @@ export default function AdminWhatsAppPage() {
   const detected = placeholders(form.body);
 
   return (
-    <main className="space-y-6 p-4 sm:p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <section className="space-y-6 p-4 sm:p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
@@ -564,16 +568,17 @@ export default function AdminWhatsAppPage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs">
+          <div className="flex min-w-0 items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs">
             <span className="text-gray-500 font-medium">Webhook:</span>
-            <code className="text-gray-800 font-mono truncate max-w-[240px]">{webhookUrl}</code>
+            <code className="ui-wrap min-w-0 font-mono text-gray-800 lg:max-w-60">{webhookUrl}</code>
             <button
               type="button"
               onClick={() => {
                 navigator.clipboard?.writeText(webhookUrl);
                 setNotice("Webhook URL copied to clipboard.");
               }}
-              className="p-1 text-gray-500 hover:text-gray-900"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-gray-500 hover:text-gray-900"
+              aria-label="Copy webhook URL"
               title="Copy webhook URL"
             >
               <Copy className="h-3.5 w-3.5" />
@@ -582,7 +587,7 @@ export default function AdminWhatsAppPage() {
         </div>
 
         {!config?.metaConfigured && (
-          <p className="mt-2.5 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          <p className="ui-wrap mt-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
             You can create drafts and test in simulation mode now. To connect live Meta Cloud API, set{" "}
             <code>WHATSAPP_API_VERSION</code>, <code>WHATSAPP_PHONE_NUMBER_ID</code>,{" "}
             <code>WHATSAPP_BUSINESS_ACCOUNT_ID</code>, and <code>WHATSAPP_ACCESS_TOKEN</code> in <code>.env</code>.
@@ -608,37 +613,25 @@ export default function AdminWhatsAppPage() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex gap-2 border-b border-gray-200">
+      <div role="group" aria-label="WhatsApp sections" className="ui-section-tabs">
         <button
           type="button"
+          aria-pressed={activeTab === "compose"}
           onClick={() => setActiveTab("compose")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition ${
-            activeTab === "compose"
-              ? "border-[#0F1B2D] text-[#0F1B2D]"
-              : "border-transparent text-gray-500 hover:text-gray-800"
-          }`}
         >
           <Send className="w-4 h-4" /> Send &amp; Campaigns
         </button>
         <button
           type="button"
+          aria-pressed={activeTab === "templates"}
           onClick={() => setActiveTab("templates")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition ${
-            activeTab === "templates"
-              ? "border-[#0F1B2D] text-[#0F1B2D]"
-              : "border-transparent text-gray-500 hover:text-gray-800"
-          }`}
         >
           <FileText className="w-4 h-4" /> Templates ({templates.length})
         </button>
         <button
           type="button"
+          aria-pressed={activeTab === "history"}
           onClick={() => setActiveTab("history")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition ${
-            activeTab === "history"
-              ? "border-[#0F1B2D] text-[#0F1B2D]"
-              : "border-transparent text-gray-500 hover:text-gray-800"
-          }`}
         >
           <History className="w-4 h-4" /> Campaigns &amp; Logs
         </button>
@@ -1242,8 +1235,8 @@ export default function AdminWhatsAppPage() {
             {recent.length === 0 ? (
               <p className="text-sm text-gray-500">No recorded messages yet.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+              <TableScroll label="Recent WhatsApp deliveries and replies">
+                <table className="portal-table portal-table--auto w-full min-w-[36rem] text-left text-sm">
                   <thead className="border-b border-gray-200 text-xs uppercase text-gray-500">
                     <tr>
                       <th className="py-2 pr-4">Time</th>
@@ -1259,11 +1252,11 @@ export default function AdminWhatsAppPage() {
                         <td className="py-2.5 pr-4 text-xs text-gray-500 whitespace-nowrap">
                           {new Date(row.createdAt).toLocaleString()}
                         </td>
-                        <td className="py-2.5 pr-4 text-xs font-semibold">{row.direction || "OUTBOUND"}</td>
+                        <td className="py-2.5 pr-4 text-xs font-semibold">{row.direction === "INBOUND" ? "Inbound" : "Outbound"}</td>
                         <td className="py-2.5 pr-4 font-mono text-xs">
                           {row.recipientPhone ? `+${row.recipientPhone}` : "-"}
                         </td>
-                        <td className="py-2.5 pr-4 text-xs text-gray-700 max-w-md truncate">
+                        <td className="py-2.5 pr-4 text-xs text-gray-700">
                           {row.messageBody || row.templateName || "-"}
                           {row.error && <span className="block text-[11px] text-rose-600">{row.error}</span>}
                         </td>
@@ -1274,11 +1267,11 @@ export default function AdminWhatsAppPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
           </Card>
         </div>
       )}
-    </main>
+    </section>
   );
 }

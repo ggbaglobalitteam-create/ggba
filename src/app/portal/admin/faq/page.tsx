@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { HelpCircle, Loader2, Pencil, Search, Trash2, X } from "lucide-react";
 
@@ -66,6 +67,7 @@ function parseLinks(value: string) {
 }
 
 export default function AdminFaqPage() {
+  const confirmAction = useConfirmAction();
   const [items, setItems] = useState<FaqEntry[]>([]);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -173,7 +175,7 @@ export default function AdminFaqPage() {
   };
 
   const remove = async (entry: FaqEntry) => {
-    if (!window.confirm(`Delete "${entry.question}"? This cannot be undone.`)) return;
+    if (!(await confirmAction(`Delete "${entry.question}"? This cannot be undone.`, "Delete"))) return;
     setBusyId(entry.id);
     setError(null);
     try {

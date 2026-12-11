@@ -167,12 +167,12 @@ export default function WhatsAppSupportPopup({
           role="dialog"
           aria-label="GGBA WhatsApp Business Support"
           aria-modal="false"
-          className="w-[21.5rem] sm:w-[23.5rem] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_18px_50px_-10px_rgba(15,27,45,0.3)] animate-in fade-in slide-in-from-bottom-3 duration-200"
+          className="ui-card max-h-[calc(100dvh-6rem)] w-[min(21.5rem,calc(100vw-2.5rem))] overflow-y-auto overscroll-contain sm:w-[23.5rem]"
         >
           {/* Header */}
           <div className="flex items-center justify-between bg-[#0F1B2D] px-4 py-3.5 text-white">
-            <div className="flex items-center gap-3">
-              <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-ggba-navy shadow-sm">
                 <WhatsAppBrandIcon className="h-5 w-5" />
                 <span
                   className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0F1B2D] ${
@@ -181,7 +181,7 @@ export default function WhatsAppSupportPopup({
                 />
               </div>
               <div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-sm font-bold tracking-tight">GGBA Support Desk</span>
                   <span className="rounded bg-[#C6A96A]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#E8D2A0]">
                     WhatsApp
@@ -198,7 +198,7 @@ export default function WhatsAppSupportPopup({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-300 transition hover:bg-white/10 hover:text-white"
               aria-label="Close WhatsApp support popup"
             >
               <X className="h-4 w-4" />

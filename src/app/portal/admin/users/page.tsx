@@ -1,5 +1,8 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
+import { Modal } from "@/components/portal/Modal";
+
 import React, { useEffect, useMemo, useState } from "react";
 import Link from 'next/link';
 import { useRouter } from "next/navigation";
@@ -7,7 +10,7 @@ import { Card } from '@/components/portal/Card';
 import { Button } from '@/components/portal/Button';
 import { Table, TableRow, TableCell, TableActions } from '@/components/portal/Table';
 import { StatusBadge } from '@/components/portal/StatusBadge';
-import { Search, Filter, Edit, ShieldCheck, Briefcase, User, Trash2, ExternalLink, X, Building2, KeyRound, Mail, FileText } from 'lucide-react';
+import { Search, Filter, Edit, ShieldCheck, Briefcase, User, Trash2, ExternalLink, Building2, KeyRound, Mail, FileText } from 'lucide-react';
 import { AgentProfileModal, FullAgentData } from '@/components/portal/AgentProfileModal';
 import { ResetPasswordModal, ResetPasswordUser } from '@/components/portal/ResetPasswordModal';
 
@@ -72,6 +75,7 @@ function formatRole(role: UserRole): "Admin" | "Agent" | "Applicant" {
 }
 
 export default function UserManagementPage() {
+    const confirmAction = useConfirmAction();
     const router = useRouter();
     const [searchTerm, setSearchTerm] = useState('');
     const [roleFilter, setRoleFilter] = useState<RoleFilter>("ALL");
@@ -117,7 +121,7 @@ export default function UserManagementPage() {
     }, []);
 
     const handleRemoveUser = async (id: string) => {
-        if (!window.confirm("Remove this user? Only inactive/suspended and unused users can be deleted.")) return;
+        if (!(await confirmAction("Remove this user? Only inactive/suspended and unused users can be deleted.", "Remove user"))) return;
         setRemovingId(id);
         try {
             const res = await fetch(`/api/users/${encodeURIComponent(id)}`, { method: "DELETE" });
@@ -526,86 +530,10 @@ export default function UserManagementPage() {
             </Table>
 
             {docsModalUser && (
-                <div className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="w-full max-w-3xl bg-white rounded-2xl border border-gray-200 shadow-xl overflow-hidden">
-                        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                            <div>
-                                <h3 className="text-lg font-bold text-[#1C2430]">Agent Verification Documents</h3>
-                                <p className="text-xs text-gray-500 mt-0.5">
-                                    {docsModalUser.firstName} {docsModalUser.lastName} ({docsModalUser.email})
-                                </p>
-                            </div>
-                            <button
-                                onClick={closeAgentDocsModal}
-                                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
-
-                        <div className="p-5 space-y-4 max-h-[60vh] overflow-y-auto">
-                            {docsLoading && (
-                                <div className="text-sm text-gray-500">Loading uploaded documents...</div>
-                            )}
-                            {!docsLoading && docsError && (
-                                <div className="text-sm text-[#C44545]">{docsError}</div>
-                            )}
-                            {!docsLoading && !docsError && agentDocs.length === 0 && (
-                                <div className="text-sm text-gray-500">No verification documents uploaded yet.</div>
-                            )}
-
-                            {!docsLoading && !docsError && agentDocs.map((doc) => (
-                                <div key={doc.id} className="rounded-xl border border-gray-100 p-4 bg-[#F9FAFC]">
-                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                                        <div>
-                                            <p className="text-sm font-semibold text-[#1C2430]">{doc.label || doc.type}</p>
-                                            <p className="text-xs text-gray-500 mt-0.5">{doc.fileName}</p>
-                                            <span className={`inline-flex mt-2 rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest ${
-                                                String(doc.status).toUpperCase() === 'VERIFIED'
-                                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                                    : String(doc.status).toUpperCase() === 'REJECTED'
-                                                        ? 'border-rose-200 bg-rose-50 text-rose-700'
-                                                        : 'border-amber-200 bg-amber-50 text-amber-700'
-                                            }`}>
-                                                {String(doc.status).replace(/_/g, ' ')}
-                                            </span>
-                                            <p className="text-[11px] text-gray-400 mt-1">
-                                                Updated {new Date(doc.updatedAt).toLocaleString()}
-                                            </p>
-                                        </div>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <a
-                                                href={doc.fileUrl}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100"
-                                            >
-                                                Open File
-                                                <ExternalLink className="w-3.5 h-3.5" />
-                                            </a>
-                                            {docsModalUser.agent && String(doc.status).toUpperCase() !== 'VERIFIED' && (
-                                                <button
-                                                    onClick={() => void updateAgentDocumentStatus(docsModalUser.agent!.id, doc.type, "VERIFIED")}
-                                                    className="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 rounded-lg"
-                                                >
-                                                    Verify
-                                                </button>
-                                            )}
-                                            {docsModalUser.agent && String(doc.status).toUpperCase() !== 'REJECTED' && (
-                                                <button
-                                                    onClick={() => void updateAgentDocumentStatus(docsModalUser.agent!.id, doc.type, "REJECTED")}
-                                                    className="px-3 py-1.5 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-100 rounded-lg"
-                                                >
-                                                    Reject Doc
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-
-                        {docsModalUser.agent && docsModalUser.agent.status === "PENDING" && (
+                <Modal isOpen onClose={closeAgentDocsModal} size="lg" mobileFullScreen
+                    title="Agent verification documents"
+                    description={`${docsModalUser.firstName} ${docsModalUser.lastName} (${docsModalUser.email})`}
+                    footer={docsModalUser.agent?.status === "PENDING" ? (
                             <div className="px-5 py-4 border-t border-gray-100 bg-[#F9FAFC] flex items-center justify-end gap-2">
                                 <button
                                     onClick={() => void handleAgentDecision(docsModalUser.agent!.id, "REJECTED")}
@@ -622,9 +550,69 @@ export default function UserManagementPage() {
                                     Approve Agent
                                 </button>
                             </div>
+                        ) : null}>
+                    <div className="space-y-4">
+                        {docsLoading && (
+                            <div className="text-sm text-gray-500">Loading uploaded documents...</div>
                         )}
+                        {!docsLoading && docsError && (
+                            <div className="text-sm text-[#C44545]">{docsError}</div>
+                        )}
+                        {!docsLoading && !docsError && agentDocs.length === 0 && (
+                            <div className="text-sm text-gray-500">No verification documents uploaded yet.</div>
+                        )}
+
+                        {!docsLoading && !docsError && agentDocs.map((doc) => (
+                            <div key={doc.id} className="rounded-xl border border-gray-100 p-4 bg-[#F9FAFC]">
+                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                    <div>
+                                        <p className="text-sm font-semibold text-[#1C2430]">{doc.label || doc.type}</p>
+                                        <p className="text-xs text-gray-500 mt-0.5">{doc.fileName}</p>
+                                        <span className={`inline-flex mt-2 rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest ${
+                                            String(doc.status).toUpperCase() === 'VERIFIED'
+                                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                                : String(doc.status).toUpperCase() === 'REJECTED'
+                                                    ? 'border-rose-200 bg-rose-50 text-rose-700'
+                                                    : 'border-amber-200 bg-amber-50 text-amber-700'
+                                        }`}>
+                                            {String(doc.status).replace(/_/g, ' ')}
+                                        </span>
+                                        <p className="text-[11px] text-gray-400 mt-1">
+                                            Updated {new Date(doc.updatedAt).toLocaleString()}
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <a
+                                            href={doc.fileUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100"
+                                        >
+                                            Open File
+                                            <ExternalLink className="w-3.5 h-3.5" />
+                                        </a>
+                                        {docsModalUser.agent && String(doc.status).toUpperCase() !== 'VERIFIED' && (
+                                            <button
+                                                onClick={() => void updateAgentDocumentStatus(docsModalUser.agent!.id, doc.type, "VERIFIED")}
+                                                className="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 rounded-lg"
+                                            >
+                                                Verify
+                                            </button>
+                                        )}
+                                        {docsModalUser.agent && String(doc.status).toUpperCase() !== 'REJECTED' && (
+                                            <button
+                                                onClick={() => void updateAgentDocumentStatus(docsModalUser.agent!.id, doc.type, "REJECTED")}
+                                                className="px-3 py-1.5 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-100 rounded-lg"
+                                            >
+                                                Reject Doc
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
                     </div>
-                </div>
+                </Modal>
             )}
 
             {/* Full Agent Profile Details Modal */}

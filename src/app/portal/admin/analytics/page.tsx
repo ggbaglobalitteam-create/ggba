@@ -1,5 +1,6 @@
 "use client";
 
+import { TableScroll } from "@/components/portal/Table";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -897,7 +898,7 @@ function AgentProgressCard({ progress }: { progress: AgentProgress }) {
                     {formatInt(cohort.completed)} of {formatInt(cohort.started)} complete · {formatPercent(cohort.completionRate, 0)}
                   </span>
                 </summary>
-                <div className="overflow-x-auto px-3 pb-3">
+                <TableScroll label={cohort.name + " step-by-step progress"}>
                   <table className="w-full min-w-[30rem] text-sm">
                     <caption className="sr-only">{cohort.name} step-by-step progress</caption>
                     <thead className="border-b border-gray-200 text-xs text-gray-600">
@@ -924,7 +925,7 @@ function AgentProgressCard({ progress }: { progress: AgentProgress }) {
                     </tbody>
                   </table>
                   {!cohort.knownConfiguration && <p className="mt-2 text-xs text-gray-600">This application type has no current configuration. Coverage ends at form submission.</p>}
-                </div>
+                </TableScroll>
               </details>
             ))}
           </div>

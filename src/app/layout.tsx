@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import SiteContent from "@/components/layout/SiteContent";
 import RootProviders from "@/components/providers/RootProviders";
 import { portalSidebarInit } from "@/lib/portalSidebar";
 
@@ -49,9 +50,7 @@ export default function RootLayout({
       <body className={`${inter.className} antialiased selection:bg-accent selection:text-white bg-background text-foreground`}>
         <RootProviders supportWhatsAppNumber={supportWhatsAppNumber}>
           <Header />
-          <main className="min-h-screen">
-            {children}
-          </main>
+          <SiteContent>{children}</SiteContent>
           <Footer />
         </RootProviders>
       </body>

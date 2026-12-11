@@ -2,9 +2,10 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Use Node.js 22.12 or newer within the 22 release line for local development. With nvm, run `nvm install` once if Node.js 22 is missing or outdated, then select the project's version and start the development server.
 
 ```bash
+nvm use
 npm run dev
 # or
 yarn dev

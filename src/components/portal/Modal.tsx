@@ -1,59 +1,77 @@
 "use client";
 
-import React, { useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X } from 'lucide-react';
+import React, { useEffect, useId, useRef } from "react";
+import { X } from "lucide-react";
+import { Button } from "./Button";
 
 interface ModalProps {
     isOpen: boolean;
     onClose: () => void;
-    title: string;
+    title: React.ReactNode;
+    description?: React.ReactNode;
     children: React.ReactNode;
+    toolbar?: React.ReactNode;
     footer?: React.ReactNode;
+    size?: "sm" | "md" | "lg" | "xl";
+    mobileFullScreen?: boolean;
+    closeDisabled?: boolean;
+    closeOnBackdrop?: boolean;
+    bodyClassName?: string;
 }
 
-export function Modal({ isOpen, onClose, title, children, footer }: ModalProps) {
+const widths = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-3xl", xl: "max-w-5xl" };
+
+export function Modal({
+    isOpen, onClose, title, description, children, toolbar, footer, size = "md",
+    mobileFullScreen = false, closeDisabled = false, closeOnBackdrop = true, bodyClassName = "",
+}: ModalProps) {
+    const ref = useRef<HTMLDialogElement>(null);
+    const titleId = useId();
+    const descriptionId = useId();
+
     useEffect(() => {
-        if (isOpen) document.body.style.overflow = 'hidden';
-        else document.body.style.overflow = 'unset';
-        return () => { document.body.style.overflow = 'unset'; };
+        const dialog = ref.current;
+        if (!dialog || !isOpen) return;
+        const opener = document.activeElement;
+        dialog.showModal();
+        return () => {
+            if (dialog.open) dialog.close();
+            // React can remove the dialog before native focus restoration runs.
+            if (document.activeElement === document.body && opener instanceof HTMLElement && opener.isConnected) {
+                opener.focus({ preventScroll: true });
+            }
+        };
     }, [isOpen]);
 
+    if (!isOpen) return null;
+
     return (
-        <AnimatePresence>
-            {isOpen && (
-                <>
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={onClose}
-                        className="fixed inset-0 bg-black/40 z-[100] backdrop-blur-sm"
-                    />
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 20, x: '-50%' }}
-                        animate={{ opacity: 1, scale: 1, y: 0, x: '-50%' }}
-                        exit={{ opacity: 0, scale: 0.95, y: 20, x: '-50%' }}
-                        className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg bg-white rounded-xl shadow-2xl z-[110] overflow-hidden"
-                        style={{ x: '-50%', y: '-50%' }}
-                    >
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                            <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-                            <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors">
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-                        <div className="p-6">
-                            {children}
-                        </div>
-                        {footer && (
-                            <div className="px-6 py-4 bg-[#F6F8FB] border-t border-gray-100 flex justify-end gap-3 rounded-b-xl">
-                                {footer}
-                            </div>
-                        )}
-                    </motion.div>
-                </>
-            )}
-        </AnimatePresence>
+        <dialog ref={ref}
+            aria-labelledby={titleId}
+            aria-describedby={description ? descriptionId : undefined}
+            onCancel={(event) => {
+                event.preventDefault();
+                if (!closeDisabled) onClose();
+            }}
+            onClick={(event) => {
+                if (event.target === event.currentTarget && closeOnBackdrop && !closeDisabled) onClose();
+            }}
+            className={`ui-dialog ${widths[size]} ${mobileFullScreen ? "ui-dialog--mobile-full" : ""}`}>
+            <div className="ui-dialog-panel">
+                <header className="ui-dialog-header">
+                    <div className="min-w-0">
+                        <h2 id={titleId} className="ui-dialog-title">{title}</h2>
+                        {description && <div id={descriptionId} className="ui-dialog-description">{description}</div>}
+                    </div>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Close dialog"
+                        onClick={onClose} disabled={closeDisabled}>
+                        <X aria-hidden="true" className="h-5 w-5" />
+                    </Button>
+                </header>
+                {toolbar && <div className="ui-dialog-toolbar">{toolbar}</div>}
+                <div className={`ui-dialog-body ${bodyClassName}`}>{children}</div>
+                {footer && <footer className="ui-dialog-footer">{footer}</footer>}
+            </div>
+        </dialog>
     );
 }

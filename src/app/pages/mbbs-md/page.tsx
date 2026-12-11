@@ -1,5 +1,6 @@
 "use client";
 
+import { TableScroll } from "@/components/portal/Table";
 import { useState } from "react";
 import { CheckCircle2, Plus, Minus, AlertCircle, Calendar, Info } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -330,7 +331,7 @@ function TabEarnings() {
                     Expected Earnings
                 </h2>
                 <p className="text-sm text-slate-500 mb-6">Indicative monthly salary ranges across regions and career stages (USD)</p>
-                <div className="w-full max-w-full overflow-x-auto">
+                <TableScroll label="Expected monthly earnings">
                     <table className="portal-table w-full text-sm" style={{ minWidth: '640px' }}>
                         <colgroup>
                             <col style={{ width: '18%' }} />
@@ -357,7 +358,7 @@ function TabEarnings() {
                             ))}
                         </tbody>
                     </table>
-                </div>
+                </TableScroll>
                 <p className="mt-6 text-xs text-slate-400 leading-relaxed flex items-start gap-2">
                     <AlertCircle size={12} className="mt-0.5 shrink-0 text-slate-400" />
                     <span><strong className="text-slate-500">Note:</strong> These figures are approximate and can vary based on location, experience, specialization, and type of healthcare facility. Cost of living should also be considered when comparing salaries across different countries.</span>

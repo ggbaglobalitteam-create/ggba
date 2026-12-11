@@ -42,7 +42,7 @@ export default function InstitutionPage() {
     { title: "Assigned applications", href: "/portal/institution#applications", icon: <FileStack /> },
     { title: "Courses", href: "/portal/institution#courses", icon: <BookOpen /> },
   ]}>
-    <main className="space-y-5">
+    <section className="space-y-5">
       <h1 className="text-2xl font-bold">Institution portal</h1>
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {!items && !error && <p role="status">Loading institutions…</p>}
@@ -86,6 +86,6 @@ export default function InstitutionPage() {
           );
         })}
       </section>}
-    </main>
+    </section>
   </PortalDashboardLayout>;
 }

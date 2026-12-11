@@ -10,6 +10,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        ggba: {
+          navy: "var(--ggba-navy)",
+          gold: "var(--ggba-gold)",
+          "gold-text": "var(--ggba-gold-text)",
+          canvas: "var(--ggba-canvas)",
+          surface: "var(--ggba-surface)",
+          border: "var(--ggba-border)",
+          muted: "var(--ggba-muted)",
+        },
         primary: "#0B3D91",    // Deep Tech Blue
         accent: "#2563EB",     // Brighter Blue
         dark: "#111827",       // Dark Gray/Black

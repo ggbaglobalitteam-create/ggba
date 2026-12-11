@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -95,6 +96,7 @@ function formatDateTime(value?: string | null) {
 }
 
 export default function ApplicantDetailPage({ params }: { params: { id: string } }) {
+  const confirmAction = useConfirmAction();
   const [application, setApplication] = useState<ApplicationDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'overview' | 'form' | 'documents' | 'payments' | 'timeline'>('overview');
@@ -230,7 +232,7 @@ export default function ApplicantDetailPage({ params }: { params: { id: string }
 
   const handleCancelApplication = async () => {
     if (!application || isSubmitted) return;
-    if (!window.confirm('Cancel this application draft? This action cannot be undone.')) return;
+    if (!(await confirmAction('Cancel this application draft? This action cannot be undone.', "Cancel draft"))) return;
     await applicationService.cancelApplication(application.id);
     window.location.href = '/portal/agent/applicants';
   };
@@ -305,14 +307,16 @@ export default function ApplicantDetailPage({ params }: { params: { id: string }
         </div>
       </div>
 
-      <div className="flex p-1 bg-gray-100/80 rounded-lg w-full overflow-x-auto hide-scrollbar mb-6 backdrop-blur-sm shadow-inner">
+      <div role="group" aria-label="Application sections" className="mb-6 flex w-full flex-wrap gap-1 rounded-lg bg-ggba-canvas p-1">
         {['overview', 'form', 'documents', 'payments', 'timeline'].map((tab) => (
           <button
             key={tab}
+            type="button"
+            aria-pressed={activeTab === tab}
             onClick={() => setActiveTab(tab as 'overview' | 'form' | 'documents' | 'payments' | 'timeline')}
-            className={`flex-1 py-2.5 px-4 text-sm font-semibold rounded-md transition-all duration-200 capitalize whitespace-nowrap ${
+            className={`min-h-11 flex-1 rounded-md px-3 py-2 text-sm font-semibold capitalize transition-colors ${
               activeTab === tab
-                ? 'bg-white text-[#C6A96A] shadow-sm ring-1 ring-gray-200/50'
+                ? 'bg-white text-ggba-gold-text shadow-sm ring-1 ring-ggba-border'
                 : 'text-gray-500 hover:text-gray-900'
             }`}
           >

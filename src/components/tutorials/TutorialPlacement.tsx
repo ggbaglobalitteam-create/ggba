@@ -30,19 +30,19 @@ function DashboardTutorials({ videos, heading, className }: {
   const activeVideo = videos.find((video) => video.id === selected) ?? videos[0];
 
   return (
-    <section className={`rounded-xl border border-[#C6A96A]/30 bg-white shadow-sm ${className}`}>
-      <div className="relative">
-        <h2>
+    <section className={`ui-card ${className}`}>
+      <div className="flex flex-wrap items-center gap-x-2 px-3 sm:px-4">
+        <h2 className="min-w-0 flex-1">
           <button type="button" id={headingId} aria-expanded={expanded} aria-controls={contentId}
             onClick={() => setExpanded((current) => !current)}
-            className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-[#0F1B2D] hover:bg-[#F6F8FB] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#9B7430] sm:px-4">
+            className="flex min-h-11 w-full items-center gap-2 rounded-lg px-1 py-2 text-left text-sm font-semibold text-ggba-navy hover:bg-ggba-canvas">
             <PlayCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-[#927039]" />
-            <span className="mr-[5.75rem] min-w-0 flex-1 truncate">{heading}</span>
+            <span className="ui-wrap min-w-0 flex-1">{heading}</span>
             <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`} />
           </button>
         </h2>
         <Link href="/portal/tutorials"
-          className="absolute right-10 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md px-1 py-1 text-xs font-semibold text-[#795D25] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9B7430] sm:right-12">
+          className="flex min-h-11 items-center rounded-md px-1 text-xs font-semibold text-ggba-gold-text hover:underline">
           All Tutorials
         </Link>
       </div>

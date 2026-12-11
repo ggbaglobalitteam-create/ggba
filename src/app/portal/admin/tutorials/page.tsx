@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Pencil, PlayCircle, Search, Trash2, Video, X } from "lucide-react";
 
@@ -57,6 +58,7 @@ function toForm(video: TutorialVideo): FormState {
 }
 
 export default function AdminTutorialsPage() {
+  const confirmAction = useConfirmAction();
   const [videos, setVideos] = useState<TutorialVideo[]>([]);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -176,7 +178,7 @@ export default function AdminTutorialsPage() {
   };
 
   const remove = async (video: TutorialVideo) => {
-    if (!window.confirm(`Delete "${video.title}"? This cannot be undone.`)) return;
+    if (!(await confirmAction(`Delete "${video.title}"? This cannot be undone.`, "Delete"))) return;
     setBusyId(video.id);
     setError(null);
     try {

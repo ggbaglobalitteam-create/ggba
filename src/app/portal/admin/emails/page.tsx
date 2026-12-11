@@ -1,5 +1,9 @@
 "use client";
 
+import { useConfirmAction } from "@/components/portal/ConfirmAction";
+import { TableScroll } from "@/components/portal/Table";
+import { Modal } from "@/components/portal/Modal";
+
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import {
   Mail,
@@ -54,6 +58,7 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string
 };
 
 export default function AdminEmailBroadcastPage() {
+  const confirmAction = useConfirmAction();
   const [activeTab, setActiveTab] = useState<TabType>("compose");
 
   // Templates & Logs
@@ -299,7 +304,7 @@ export default function AdminEmailBroadcastPage() {
 
   // Delete Template from DB
   const handleDeleteTemplate = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this template from the database?")) return;
+    if (!(await confirmAction("Are you sure you want to delete this template from the database?", "Delete"))) return;
 
     try {
       const res = await fetch(`/api/admin/email-templates/${id}`, { method: "DELETE" });
@@ -417,26 +422,20 @@ export default function AdminEmailBroadcastPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 gap-2">
+      <div role="group" aria-label="Email broadcast sections" className="ui-section-tabs">
         <button
+          type="button"
+          aria-pressed={activeTab === "compose"}
           onClick={() => setActiveTab("compose")}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-colors ${
-            activeTab === "compose"
-              ? "border-[#0F1B2D] text-[#0F1B2D]"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
         >
           <Send className="w-4 h-4" />
           Compose & Broadcast
         </button>
 
         <button
+          type="button"
+          aria-pressed={activeTab === "templates"}
           onClick={() => setActiveTab("templates")}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-colors ${
-            activeTab === "templates"
-              ? "border-[#0F1B2D] text-[#0F1B2D]"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
         >
           <FileText className="w-4 h-4" />
           Template Library
@@ -446,12 +445,9 @@ export default function AdminEmailBroadcastPage() {
         </button>
 
         <button
+          type="button"
+          aria-pressed={activeTab === "history"}
           onClick={() => setActiveTab("history")}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-colors ${
-            activeTab === "history"
-              ? "border-[#0F1B2D] text-[#0F1B2D]"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
         >
           <History className="w-4 h-4" />
           Broadcast History
@@ -898,7 +894,7 @@ export default function AdminEmailBroadcastPage() {
           </div>
 
           {logs.length > 0 ? (
-            <div className="w-full max-w-full overflow-x-auto">
+            <TableScroll label="Email broadcast history">
               <table className="portal-table w-full text-left text-xs" style={{ minWidth: '720px' }}>
                 <colgroup>
                   <col style={{ width: '18%' }} />
@@ -951,7 +947,7 @@ export default function AdminEmailBroadcastPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           ) : (
             <div className="text-center py-12 text-slate-400 text-sm">
               No bulk broadcasts have been executed yet.
@@ -962,288 +958,227 @@ export default function AdminEmailBroadcastPage() {
 
       {/* ================= MODAL: CONFIRM BROADCAST ================= */}
       {showConfirmModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-            <h3 className="text-lg font-bold text-[#0F1B2D] mb-2 flex items-center gap-2">
-              <Send className="w-5 h-5 text-[#C6A96A]" />
-              Confirm Bulk Email Broadcast
-            </h3>
-            <p className="text-xs text-slate-600 mb-4 leading-relaxed">
-              You are about to dispatch this email broadcast. Please verify the campaign details below:
-            </p>
-
-            <div className="space-y-2 bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs mb-5">
-              <div className="flex justify-between">
-                <span className="text-slate-500 font-semibold">Target Audience:</span>
-                <span className="font-bold text-[#0F1B2D]">{audienceLabel}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500 font-semibold">Subject:</span>
-                <span className="font-bold text-[#0F1B2D] truncate max-w-[200px]">{subject}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500 font-semibold">Safeguard Mode:</span>
-                <span className="font-bold text-emerald-700">Local Routing Safe</span>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowConfirmModal(false)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-md"
-              >
-                Cancel
-              </button>
-              <Button
-                onClick={handleSendBulk}
-                className="bg-[#0F1B2D] hover:bg-[#1a2c47] text-white text-xs font-semibold px-4 py-2 rounded-md"
-              >
-                Confirm & Launch Broadcast
-              </Button>
-            </div>
+        <Modal isOpen onClose={() => setShowConfirmModal(false)} title="Confirm bulk email broadcast" size="sm" description="Verify the campaign details before sending."
+          footer={
+            <>
+          <button
+            type="button"
+            onClick={() => setShowConfirmModal(false)}
+            className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-md"
+          >
+            Cancel
+          </button>
+          <Button
+            onClick={handleSendBulk}
+            className="bg-[#0F1B2D] hover:bg-[#1a2c47] text-white text-xs font-semibold px-4 py-2 rounded-md"
+          >
+            Confirm & Launch Broadcast
+          </Button>
+            </>
+          }>
+        <div className="space-y-2 bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs mb-5">
+          <div className="flex justify-between">
+            <span className="text-slate-500 font-semibold">Target Audience:</span>
+            <span className="font-bold text-[#0F1B2D]">{audienceLabel}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500 font-semibold">Subject:</span>
+            <span className="font-bold text-[#0F1B2D] text-right [overflow-wrap:anywhere]">{subject}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500 font-semibold">Safeguard Mode:</span>
+            <span className="font-bold text-emerald-700">Local Routing Safe</span>
           </div>
         </div>
+        </Modal>
       )}
 
       {/* ================= MODAL: SAVE AS NEW TEMPLATE ================= */}
       {showSaveTemplateModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div>
-                <h3 className="text-base font-bold text-[#0F1B2D] flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-[#C6A96A]" />
-                  Save as Reusable Template
-                </h3>
-                <span className="text-xs text-slate-500">
-                  Save this template into your PostgreSQL library for future broadcasts.
-                </span>
-              </div>
-              <button
-                onClick={() => setShowSaveTemplateModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-lg font-bold"
-              >
-                ✕
-              </button>
-            </div>
+        <Modal isOpen onClose={() => setShowSaveTemplateModal(false)} title="Save as reusable template" description="Save this template for future broadcasts."
+          footer={
+            <>
+          <button
+            type="button"
+            onClick={() => setShowSaveTemplateModal(false)}
+            className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-md"
+          >
+            Cancel
+          </button>
+          <Button
+            onClick={handleSaveAsTemplate}
+            disabled={isSavingNew || !newTemplateName.trim() || !newTemplateSubject.trim() || !newTemplateBody.trim()}
+            className="bg-[#0F1B2D] hover:bg-[#1a2c47] text-white text-xs font-semibold px-4 py-2 rounded-md"
+          >
+            {isSavingNew ? "Saving..." : "Save Template to Database"}
+          </Button>
+            </>
+          }>
+        <div className="space-y-3.5">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+              Template Name
+            </label>
+            <input
+              type="text"
+              value={newTemplateName}
+              onChange={(e) => setNewTemplateName(e.target.value)}
+              placeholder="e.g. Monthly Visa Quota Announcement"
+              className="form-control text-xs"
+            />
+          </div>
 
-            <div className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Template Name
-                </label>
-                <input
-                  type="text"
-                  value={newTemplateName}
-                  onChange={(e) => setNewTemplateName(e.target.value)}
-                  placeholder="e.g. Monthly Visa Quota Announcement"
-                  className="form-control text-xs"
-                />
-              </div>
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+              Category
+            </label>
+            <select
+              value={newTemplateCategory}
+              onChange={(e) => setNewTemplateCategory(e.target.value as EmailTemplate["category"])}
+              className="form-control form-select text-xs py-1.5"
+            >
+              <option value="ANNOUNCEMENT">Announcement</option>
+              <option value="REMINDER">Reminder</option>
+              <option value="MARKETING">Marketing & Launch</option>
+              <option value="SYSTEM">System & Maintenance</option>
+              <option value="GENERAL">General Notice</option>
+            </select>
+          </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Category
-                </label>
-                <select
-                  value={newTemplateCategory}
-                  onChange={(e) => setNewTemplateCategory(e.target.value as EmailTemplate["category"])}
-                  className="form-control form-select text-xs py-1.5"
-                >
-                  <option value="ANNOUNCEMENT">Announcement</option>
-                  <option value="REMINDER">Reminder</option>
-                  <option value="MARKETING">Marketing & Launch</option>
-                  <option value="SYSTEM">System & Maintenance</option>
-                  <option value="GENERAL">General Notice</option>
-                </select>
-              </div>
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+              Email Subject
+            </label>
+            <input
+              type="text"
+              value={newTemplateSubject}
+              onChange={(e) => setNewTemplateSubject(e.target.value)}
+              placeholder="e.g. Important Update Regarding Your Account"
+              className="form-control text-xs font-medium"
+            />
+          </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Email Subject
-                </label>
-                <input
-                  type="text"
-                  value={newTemplateSubject}
-                  onChange={(e) => setNewTemplateSubject(e.target.value)}
-                  placeholder="e.g. Important Update Regarding Your Account"
-                  className="form-control text-xs font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Email Body
-                </label>
-                <textarea
-                  rows={8}
-                  value={newTemplateBody}
-                  onChange={(e) => setNewTemplateBody(e.target.value)}
-                  placeholder="Write email body with {{firstName}}, {{companyName}}, etc."
-                  className="form-control form-textarea text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setShowSaveTemplateModal(false)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-md"
-              >
-                Cancel
-              </button>
-              <Button
-                onClick={handleSaveAsTemplate}
-                disabled={isSavingNew || !newTemplateName.trim() || !newTemplateSubject.trim() || !newTemplateBody.trim()}
-                className="bg-[#0F1B2D] hover:bg-[#1a2c47] text-white text-xs font-semibold px-4 py-2 rounded-md"
-              >
-                {isSavingNew ? "Saving..." : "Save Template to Database"}
-              </Button>
-            </div>
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+              Email Body
+            </label>
+            <textarea
+              rows={8}
+              value={newTemplateBody}
+              onChange={(e) => setNewTemplateBody(e.target.value)}
+              placeholder="Write email body with {{firstName}}, {{companyName}}, etc."
+              className="form-control form-textarea text-xs"
+            />
           </div>
         </div>
+        </Modal>
       )}
 
       {/* ================= MODAL: PREVIEW TEMPLATE ================= */}
       {previewModalTemplate && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div>
-                <h3 className="text-base font-bold text-[#0F1B2D]">{previewModalTemplate.name}</h3>
-                <span className="text-xs text-slate-500">Category: {previewModalTemplate.category}</span>
-              </div>
-              <button
-                onClick={() => setPreviewModalTemplate(null)}
-                className="text-slate-400 hover:text-slate-600 text-lg font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="bg-slate-50 p-4 rounded-lg border text-xs space-y-3">
-              <div>
-                <span className="font-bold text-slate-600">Subject: </span>
-                <span className="font-semibold text-slate-900">{previewModalTemplate.subject}</span>
-              </div>
-              <div className="whitespace-pre-line text-slate-700 leading-relaxed font-sans pt-2 border-t border-slate-200">
-                {previewModalTemplate.body}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <Button
-                onClick={() => {
-                  applyTemplate(previewModalTemplate);
-                  setPreviewModalTemplate(null);
-                  setActiveTab("compose");
-                }}
-                className="bg-[#0F1B2D] text-white text-xs font-semibold px-4 py-2 rounded-md"
-              >
-                Load into Composer →
-              </Button>
-            </div>
+        <Modal isOpen onClose={() => setPreviewModalTemplate(null)} title={previewModalTemplate.name} description={previewModalTemplate.category}
+          footer={
+            <>
+          <Button
+            onClick={() => {
+              applyTemplate(previewModalTemplate);
+              setPreviewModalTemplate(null);
+              setActiveTab("compose");
+            }}
+            className="bg-[#0F1B2D] text-white text-xs font-semibold px-4 py-2 rounded-md"
+          >
+            Load into Composer →
+          </Button>
+            </>
+          }>
+        <div className="bg-slate-50 p-4 rounded-lg border text-xs space-y-3">
+          <div>
+            <span className="font-bold text-slate-600">Subject: </span>
+            <span className="font-semibold text-slate-900">{previewModalTemplate.subject}</span>
+          </div>
+          <div className="whitespace-pre-line text-slate-700 leading-relaxed font-sans pt-2 border-t border-slate-200">
+            {previewModalTemplate.body}
           </div>
         </div>
+        </Modal>
       )}
 
       {/* ================= MODAL: EDIT TEMPLATE IN DATABASE ================= */}
       {editingTemplate && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div>
-                <h3 className="text-base font-bold text-[#0F1B2D] flex items-center gap-2">
-                  <Edit className="w-4 h-4 text-[#C6A96A]" />
-                  Edit Template
-                </h3>
-                <span className="text-xs text-slate-500">
-                  Update this template directly in the PostgreSQL database.
-                </span>
-              </div>
-              <button
-                onClick={() => setEditingTemplate(null)}
-                className="text-slate-400 hover:text-slate-600 text-lg font-bold"
-              >
-                ✕
-              </button>
-            </div>
+        <Modal isOpen onClose={() => setEditingTemplate(null)} title="Edit template"
+          footer={
+            <>
+          <button
+            type="button"
+            onClick={() => setEditingTemplate(null)}
+            className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-md"
+          >
+            Cancel
+          </button>
+          <Button
+            onClick={handleSaveEditedTemplate}
+            disabled={isSavingEdit || !editName.trim() || !editSubject.trim() || !editBody.trim()}
+            className="bg-[#0F1B2D] hover:bg-[#1a2c47] text-white text-xs font-semibold px-4 py-2 rounded-md"
+          >
+            {isSavingEdit ? "Saving..." : "Save Changes to Database"}
+          </Button>
+            </>
+          }>
+        <div className="space-y-3.5">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+              Template Name
+            </label>
+            <input
+              type="text"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              className="form-control text-xs"
+            />
+          </div>
 
-            <div className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Template Name
-                </label>
-                <input
-                  type="text"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="form-control text-xs"
-                />
-              </div>
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+              Category
+            </label>
+            <select
+              value={editCategory}
+              onChange={(e) => setEditCategory(e.target.value as EmailTemplate["category"])}
+              className="form-control form-select text-xs py-1.5"
+            >
+              <option value="ANNOUNCEMENT">Announcement</option>
+              <option value="REMINDER">Reminder</option>
+              <option value="MARKETING">Marketing & Launch</option>
+              <option value="SYSTEM">System & Maintenance</option>
+              <option value="GENERAL">General Notice</option>
+            </select>
+          </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Category
-                </label>
-                <select
-                  value={editCategory}
-                  onChange={(e) => setEditCategory(e.target.value as EmailTemplate["category"])}
-                  className="form-control form-select text-xs py-1.5"
-                >
-                  <option value="ANNOUNCEMENT">Announcement</option>
-                  <option value="REMINDER">Reminder</option>
-                  <option value="MARKETING">Marketing & Launch</option>
-                  <option value="SYSTEM">System & Maintenance</option>
-                  <option value="GENERAL">General Notice</option>
-                </select>
-              </div>
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+              Email Subject
+            </label>
+            <input
+              type="text"
+              value={editSubject}
+              onChange={(e) => setEditSubject(e.target.value)}
+              className="form-control text-xs font-medium"
+            />
+          </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Email Subject
-                </label>
-                <input
-                  type="text"
-                  value={editSubject}
-                  onChange={(e) => setEditSubject(e.target.value)}
-                  className="form-control text-xs font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Email Body
-                </label>
-                <textarea
-                  rows={8}
-                  value={editBody}
-                  onChange={(e) => setEditBody(e.target.value)}
-                  className="form-control form-textarea text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setEditingTemplate(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-md"
-              >
-                Cancel
-              </button>
-              <Button
-                onClick={handleSaveEditedTemplate}
-                disabled={isSavingEdit || !editName.trim() || !editSubject.trim() || !editBody.trim()}
-                className="bg-[#0F1B2D] hover:bg-[#1a2c47] text-white text-xs font-semibold px-4 py-2 rounded-md"
-              >
-                {isSavingEdit ? "Saving..." : "Save Changes to Database"}
-              </Button>
-            </div>
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+              Email Body
+            </label>
+            <textarea
+              rows={8}
+              value={editBody}
+              onChange={(e) => setEditBody(e.target.value)}
+              className="form-control form-textarea text-xs"
+            />
           </div>
         </div>
+        </Modal>
       )}
     </div>
   );
